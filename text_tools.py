@@ -12,6 +12,27 @@ def display_width(text):
     return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
 
 
+def _backtick_run(text, start):
+    end = start
+    while end < len(text) and text[end] == "`":
+        end += 1
+    return end - start
+
+
+def _matching_run(text, start, length):
+    """코드 스팬은 '정확히 같은 길이'의 백틱 묶음으로만 닫힌다 (CommonMark). 못 찾으면 -1."""
+    i = start
+    while i < len(text):
+        if text[i] == "`":
+            run = _backtick_run(text, i)
+            if run == length:
+                return i
+            i += run
+        else:
+            i += 1
+    return -1
+
+
 def _split_cells(body):
     """파이프로 셀을 나눈다. 인라인 코드(`...`) 안의 | 와 홀수 개 백슬래시 뒤의 | 는 글자로 둔다.
 
@@ -27,14 +48,14 @@ def _split_cells(body):
             i += 2
             continue
         if ch == "`":
-            run = len(body[i:]) - len(body[i:].lstrip("`"))
-            fence = "`" * run
-            close = body.find(fence, i + run)
+            run = _backtick_run(body, i)
+            close = _matching_run(body, i + run, run)
             if close != -1:
                 current.append(body[i:close + run])
                 i = close + run
                 continue
-            current.append(fence)
+            # 짝이 없는 백틱 묶음은 그냥 글자 — 이 안의 | 는 구분자로 남는다
+            current.append(body[i:i + run])
             i += run
             continue
         if ch == "|":
@@ -147,8 +168,9 @@ def format_markdown_tables(text):
             i += 1
             continue
         if fence is not None:
-            # 같은 문자로, 여는 펜스 이상 길이이고 뒤에 다른 글자가 없어야 닫힌다
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= fence[1] and not match.group(2).strip():
+            # 같은 문자·같은 길이이고 뒤에 다른 글자가 없어야 닫힌다.
+            # CommonMark 는 '이상'이지만 미리보기 렌더러(Python-Markdown fenced_code)는 같은 길이만 닫는다 — 렌더러에 맞춘다
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) == fence[1] and not match.group(2).strip():
                 fence = None
             result.append(line)
             i += 1

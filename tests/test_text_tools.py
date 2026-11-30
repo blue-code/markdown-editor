@@ -86,6 +86,23 @@ class FormatTablesTest(unittest.TestCase):
         src = "| a\\\\| b |\n|---|---|\n| 1 | 2 |"
         self.assertEqual(format_markdown_tables(src).splitlines()[0], "| a\\\\ | b   |")
 
+    # ---- Codex 재점검 지적 ----
+    def test_code_span_closes_only_on_equal_backtick_run(self):
+        # `a|b`` 는 닫히지 않은 코드 스팬 — | 두 개 모두 구분자라 3열 표다
+        src = "| `a|b`` | c |\n|---|---|---|\n| x | y | z |"
+        out = format_markdown_tables(src).splitlines()
+        self.assertEqual(out[0], "| `a  | b`` | c   |")
+        self.assertEqual(len(out[1].split("|")), 5)
+
+    def test_escaped_backtick_does_not_open_code_span(self):
+        src = "| \\``a|b`` | c |\n|---|---|---|\n| x | y | z |"
+        self.assertEqual(len(format_markdown_tables(src).splitlines()[0].split("|")), 5)
+
+    def test_fence_closes_only_with_same_length(self):
+        # Python-Markdown fenced_code 는 여는 펜스와 같은 길이로만 닫는다
+        src = "```\nx\n````\n| a | b |\n|---|---|\n| c | d |\n```"
+        self.assertEqual(format_markdown_tables(src), src)
+
 
 if __name__ == "__main__":
     unittest.main()

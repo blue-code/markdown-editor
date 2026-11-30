@@ -105,6 +105,15 @@ class CatalogTest(unittest.TestCase):
             missing = sorted(used - TRANSLATIONS[lang].keys())
             self.assertEqual(missing, [], f"{lang} 번역 누락")
 
+    def test_pro_ui_strings_are_translated(self):
+        # Pro 안내 화면과 기능 라벨은 별도 모듈이라 따로 모은다
+        from pro_features import FREE_HIGHLIGHTS, PRO_FEATURES
+        used = tr_literals(os.path.join(ROOT, "pro_ui.py"))
+        used |= set(PRO_FEATURES.values()) | set(FREE_HIGHLIGHTS)
+        for lang in TARGET_LANGUAGES:
+            missing = sorted(used - TRANSLATIONS[lang].keys())
+            self.assertEqual(missing, [], f"{lang} 번역 누락")
+
     def test_display_constants_are_translated(self):
         # 예제 이름·이모지 분류·자동완성·스니펫 자리표시는 tr(변수) 로 번역되어 정적 수집에서 빠진다
         consts = module_constants(os.path.join(ROOT, "markdown_editor.py"))

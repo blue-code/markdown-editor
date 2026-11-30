@@ -3,3 +3,8 @@ PyQt6-WebEngine>=6.4.0
 markdown>=3.4.0
 Pygments>=2.14.0
 Pillow>=9.0.0
+# Microsoft Store Pro 애드온 구매·복원 (Windows.Services.Store). macOS 빌드에는 필요 없다
+winrt-runtime>=3.0; sys_platform == "win32"
+winrt-Windows.Foundation>=3.0; sys_platform == "win32"
+winrt-Windows.Foundation.Collections>=3.0; sys_platform == "win32"
+winrt-Windows.Services.Store>=3.0; sys_platform == "win32"

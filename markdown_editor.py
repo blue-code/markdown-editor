@@ -49,11 +49,20 @@ from i18n import (
     SUPPORTED_LANGUAGES, current_language, resolve_language, set_language, tr, tr_for
 )
 from sample_content_en import EXAMPLE_TEMPLATES_EN, MERMAID_EXAMPLES_EN
+from licensing import LicenseCache, ProLicenseService
+from pro_features import pro_label, is_locked
+from pro_ui import LicenseController, ProUpgradeDialog, source_text
+from store_gateway import create_gateway
 
 CONFIG_FILE = os.path.expanduser("~/.markdownpro_config.json")
 BACKUP_DIR = os.path.expanduser("~/.markdownpro_backups")
 SNIPPETS_FILE = os.path.expanduser("~/.markdownpro_snippets.json")
 DRAFT_FILE = os.path.expanduser("~/.markdownpro_draft.json")
+# 마지막으로 확인한 Pro 판정 — 오프라인 실행용 (licensing.LicenseCache).
+# 홈 디렉터리 dotfile 은 MSIX 가 가상화하지 않으므로 개발 실행은 다른 파일을 쓴다 —
+# 개발 실행에서 흉내 낸 구매가 같은 PC 의 스토어 설치본 판정에 섞이지 않게.
+LICENSE_CACHE_FILE = os.path.expanduser("~/.markdownpro_license.json")
+DEV_LICENSE_CACHE_FILE = os.path.expanduser("~/.markdownpro_license_dev.json")
 
 
 # ============== 리소스 경로 헬퍼 ==============
@@ -1565,15 +1574,17 @@ class MermaidViewer(QMainWindow):
         tb_layout.addSpacing(15)
         
         # 내보내기
-        svg_btn = QPushButton("💾 SVG")
+        owner = self.parent()
+        viewer_pro = getattr(getattr(owner, "license", None), "is_pro", True)
+        svg_btn = QPushButton(pro_label("💾 SVG", "mermaid_image_export", viewer_pro))
         svg_btn.clicked.connect(self.export_svg)
         tb_layout.addWidget(svg_btn)
         
-        png_btn = QPushButton("🖼 PNG")
+        png_btn = QPushButton(pro_label("🖼 PNG", "mermaid_image_export", viewer_pro))
         png_btn.clicked.connect(self.export_png)
         tb_layout.addWidget(png_btn)
         
-        png_2x_btn = QPushButton("🖼 PNG @2x")
+        png_2x_btn = QPushButton(pro_label("🖼 PNG @2x", "mermaid_image_export", viewer_pro))
         png_2x_btn.setToolTip(tr("고해상도 PNG"))
         png_2x_btn.clicked.connect(lambda: self.export_png(scale=2))
         tb_layout.addWidget(png_2x_btn)
@@ -1916,13 +1927,22 @@ function exportPNG(scale) {{
             self.fullscreen_btn.setText(tr("⛶ 창 모드"))
         self.is_fullscreen = not self.is_fullscreen
     
+    def _pro_allowed(self, feature):
+        # 뷰어는 메인 창의 라이선스를 따른다. 단독으로 띄운 경우(테스트 등)는 막지 않는다
+        owner = self.parent()
+        return owner.require_pro(feature) if hasattr(owner, "require_pro") else True
+
     def export_svg(self):
+        if not self._pro_allowed("mermaid_image_export"):
+            return
         path, _ = QFileDialog.getSaveFileName(self, tr("SVG 저장"), "diagram.svg", "SVG (*.svg)")
         if path:
             self.pending_save_path = path
             self.web_view.page().runJavaScript("exportSVG()")
     
     def export_png(self, scale=1):
+        if not self._pro_allowed("mermaid_image_export"):
+            return
         suffix = "@2x" if scale == 2 else ""
         path, _ = QFileDialog.getSaveFileName(self, tr("PNG 저장"), f"diagram{suffix}.png", "PNG (*.png)")
         if path:
@@ -2299,6 +2319,14 @@ class MarkdownEditor(QMainWindow):
         self._sync_scroll_timer.setInterval(40)
         self._sync_scroll_timer.timeout.connect(self._do_sync_scroll)
         self._pending_sync_value = 0
+        # 잠긴 기능 메뉴 항목 — 라이선스가 바뀌면 (Pro) 표시를 다시 그린다
+        self._pro_actions = []
+        # 라이선스는 UI 보다 먼저: 미리보기(커스텀 CSS)와 통계(단어 목표)가 판정을 읽는다
+        self._hwnd = 0
+        self.license = LicenseController(ProLicenseService(
+            create_gateway(is_msix_packaged(), lambda: self._hwnd),
+            LicenseCache(LICENSE_CACHE_FILE if is_msix_packaged() else DEV_LICENSE_CACHE_FILE)), self)
+        self.license.entitlement_changed.connect(self.on_entitlement_changed)
         
         self.load_settings()
         self.load_snippets()
@@ -2314,6 +2342,10 @@ class MarkdownEditor(QMainWindow):
         
         # 초기화 과정에서 발생했을 수 있는 변경 상태 리셋
         self.is_modified = False
+        # 결제 창 소유자 핸들은 UI 쓰레드에서 미리 잡아 둔다 (워커에서 winId() 호출 금지)
+        self._hwnd = int(self.winId())
+        # 시작은 캐시 판정으로 즉시, 스토어 확인은 첫 화면이 뜬 뒤 백그라운드로
+        QTimer.singleShot(1500, self.license.refresh_async)
     
     def load_settings(self):
         try:
@@ -2545,11 +2577,13 @@ class MarkdownEditor(QMainWindow):
         export_pdf.setShortcut(QKeySequence("Ctrl+Shift+E"))
         export_pdf.triggered.connect(self.export_pdf)
         export_menu.addAction(export_pdf)
+        self._register_pro_action(export_pdf, "export_pdf")
 
         print_act = QAction(tr("인쇄 미리보기..."), self)
         print_act.setShortcut(QKeySequence.StandardKey.Print)
         print_act.triggered.connect(self.print_preview)
         export_menu.addAction(print_act)
+        self._register_pro_action(print_act, "print")
         
         file_menu.addSeparator()
         
@@ -2607,6 +2641,7 @@ class MarkdownEditor(QMainWindow):
         snippet_act = QAction(tr("스니펫 관리..."), self)
         snippet_act.triggered.connect(self.manage_snippets)
         edit_menu.addAction(snippet_act)
+        self._register_pro_action(snippet_act, "snippet_manager")
         
         # ===== 삽입 =====
         insert_menu = menubar.addMenu(tr("삽입"))
@@ -2697,6 +2732,7 @@ class MarkdownEditor(QMainWindow):
         self.focus_act.setCheckable(True)
         self.focus_act.triggered.connect(self.toggle_focus_mode)
         view_menu.addAction(self.focus_act)
+        self._register_pro_action(self.focus_act, "focus_mode")
         
         view_menu.addSeparator()
         
@@ -2724,6 +2760,7 @@ class MarkdownEditor(QMainWindow):
         css_act = QAction(tr("커스텀 CSS 설정..."), self)
         css_act.triggered.connect(self.set_custom_css)
         view_menu.addAction(css_act)
+        self._register_pro_action(css_act, "custom_css")
         
         stats_act = QAction(tr("📊 문서 통계"), self)
         stats_act.triggered.connect(self.show_stats)
@@ -2735,20 +2772,24 @@ class MarkdownEditor(QMainWindow):
         goal_act = QAction(tr("🎯 단어 목표 설정..."), self)
         goal_act.triggered.connect(self.set_word_goal)
         tools_menu.addAction(goal_act)
+        self._register_pro_action(goal_act, "word_goal")
         
         tools_menu.addSeparator()
         
         format_table = QAction(tr("표 정렬"), self)
         format_table.triggered.connect(self.format_tables)
         tools_menu.addAction(format_table)
+        self._register_pro_action(format_table, "text_tools")
         
         sort_lines = QAction(tr("줄 정렬"), self)
         sort_lines.triggered.connect(self.sort_selected_lines)
         tools_menu.addAction(sort_lines)
+        self._register_pro_action(sort_lines, "text_tools")
         
         remove_empty = QAction(tr("빈 줄 제거"), self)
         remove_empty.triggered.connect(self.remove_empty_lines)
         tools_menu.addAction(remove_empty)
+        self._register_pro_action(remove_empty, "text_tools")
         
         # ===== 도움말 =====
         help_menu = menubar.addMenu(tr("도움말"))
@@ -2762,6 +2803,15 @@ class MarkdownEditor(QMainWindow):
         help_menu.addAction(shortcuts)
 
         help_menu.addSeparator()
+
+        help_menu.addSeparator()
+        pro_act = QAction(tr("💎 Nebula Note Pro..."), self)
+        pro_act.triggered.connect(self.show_pro)
+        help_menu.addAction(pro_act)
+
+        restore_act = QAction(tr("구매 복원"), self)
+        restore_act.triggered.connect(self.restore_purchase)
+        help_menu.addAction(restore_act)
 
         rate_act = QAction(tr("⭐ 스토어에서 평가하기"), self)
         rate_act.triggered.connect(self.open_store_review)
@@ -2869,7 +2919,7 @@ class MarkdownEditor(QMainWindow):
         self.read_time_label.setText(tr("읽기: ~{minutes}분", minutes=stats['read_time']))
         
         # 워드 목표
-        if self.word_goal > 0:
+        if self.word_goal > 0 and self.license.is_pro:
             self.goal_progress.show()
             progress = min(100, int(stats['words'] / self.word_goal * 100))
             self.goal_progress.setValue(progress)
@@ -2950,7 +3000,7 @@ class MarkdownEditor(QMainWindow):
         
         # Custom CSS Load
         custom_css = ""
-        if self.custom_css_path and os.path.exists(self.custom_css_path):
+        if self.custom_css_path and self.license.is_pro and os.path.exists(self.custom_css_path):
             try:
                 with open(self.custom_css_path, 'r', encoding='utf-8') as f:
                     custom_css = f.read()
@@ -3435,6 +3485,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
         return name
 
     def export_pdf(self):
+        if not self.require_pro("export_pdf"):
+            return
         path, _ = QFileDialog.getSaveFileName(
             self, tr("PDF 내보내기"), self._export_start_path("pdf"), "PDF (*.pdf)")
         if not path:
@@ -3453,6 +3505,37 @@ mermaid.run({{ querySelector: '.mermaid' }});
         # 미리보기에 렌더된 결과(머메이드·수식 포함)를 그대로 PDF 로 떨군다
         page.pdfPrintingFinished.connect(on_finished)
         page.printToPdf(path)
+
+    # ===== Pro =====
+    def require_pro(self, feature):
+        """잠긴 기능이면 업그레이드 화면을 띄운다. 그 자리에서 구매·복원하면 True 로 원래 동작을 잇는다."""
+        if not is_locked(feature, self.license.is_pro):
+            return True
+        dialog = ProUpgradeDialog(self.license, feature, self)
+        return dialog.exec() == QDialog.DialogCode.Accepted and self.license.is_pro
+
+    def _register_pro_action(self, action, feature):
+        self._pro_actions.append((action, action.text(), feature))
+        action.setText(pro_label(action.text(), feature, self.license.is_pro))
+
+    def on_entitlement_changed(self, entitlement):
+        for action, base_text, feature in self._pro_actions:
+            action.setText(pro_label(base_text, feature, entitlement.is_pro))
+        # 커스텀 CSS·단어 목표는 판정에 따라 켜지고 꺼진다
+        self.update_preview()
+        self.update_stats()
+        if entitlement.is_pro and not entitlement.from_cache:
+            self.status_bar.showMessage(tr("Nebula Note Pro 가 활성화되었습니다. 감사합니다!"), 5000)
+
+    def show_pro(self):
+        ProUpgradeDialog(self.license, None, self).exec()
+
+    def restore_purchase(self):
+        # 복원 버튼이 있는 같은 화면으로 — 결과 안내를 한 곳에서만 처리한다
+        dialog = ProUpgradeDialog(self.license, None, self)
+        if not self.license.is_pro:
+            dialog._restore()
+        dialog.exec()
 
     def open_store_review(self):
         QDesktopServices.openUrl(QUrl(store_review_url(is_msix_packaged())))
@@ -3490,6 +3573,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
         self.status_bar.showMessage(tr("내보냄: {path}", path=path), 3000)
     
     def print_preview(self):
+        if not self.require_pro("print"):
+            return
         try:
             from PyQt6.QtPrintSupport import QPrintPreviewDialog, QPrinter
             printer = QPrinter(QPrinter.PrinterMode.HighResolution)
@@ -3565,12 +3650,16 @@ mermaid.run({{ querySelector: '.mermaid' }});
         dlg.show()
     
     def manage_snippets(self):
+        if not self.require_pro("snippet_manager"):
+            return
         dlg = SnippetDialog(self.snippets, self)
         dlg.exec()
         self.save_snippets()
     
     # ===== 도구 =====
     def set_custom_css(self):
+        if not self.require_pro("custom_css"):
+            return
         path, _ = QFileDialog.getOpenFileName(self, tr("커스텀 CSS 선택"), "", "CSS (*.css)")
         if path:
             self.custom_css_path = path
@@ -3579,6 +3668,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self.status_bar.showMessage(tr("CSS 적용됨: {path}", path=path), 3000)
 
     def set_word_goal(self):
+        if not self.require_pro("word_goal"):
+            return
         goal, ok = QInputDialog.getInt(self, tr("단어 목표"), tr("목표 단어 수 (0=비활성화):"), 
                                         self.word_goal, 0, 100000, 100)
         if ok:
@@ -3587,6 +3678,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self.save_settings()
     
     def format_tables(self):
+        if not self.require_pro("text_tools"):
+            return
         text = self.editor.toPlainText()
         # 간단한 테이블 정렬 (실제로는 더 복잡한 로직 필요)
         lines = text.split('\n')
@@ -3594,6 +3687,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
         self.status_bar.showMessage(tr("표 정렬 완료"), 2000)
     
     def sort_selected_lines(self):
+        if not self.require_pro("text_tools"):
+            return
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
             selected = cursor.selectedText()
@@ -3602,6 +3697,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
             cursor.insertText('\n'.join(lines))
     
     def remove_empty_lines(self):
+        if not self.require_pro("text_tools"):
+            return
         text = self.editor.toPlainText()
         lines = [l for l in text.split('\n') if l.strip()]
         self.editor.setPlainText('\n'.join(lines))
@@ -3674,6 +3771,10 @@ mermaid.run({{ querySelector: '.mermaid' }});
         self.side_panel.setVisible(not self.side_panel.isVisible())
     
     def toggle_focus_mode(self):
+        # 켜는 쪽만 잠근다 — 나가는 길(Esc·F11)은 언제나 열려 있어야 한다
+        if not self.focus_mode and not self.require_pro("focus_mode"):
+            self.focus_act.setChecked(False)
+            return
         self.focus_mode = not self.focus_mode
         self.focus_act.setChecked(self.focus_mode)
         
@@ -3776,7 +3877,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
             f"<ul>"
             f"<li>Mermaid {MERMAID_VERSION}</li>"
             f"<li>MathJax {MATHJAX_VERSION} (tex-svg-full)</li>"
-            f"</ul>")
+            f"</ul>"
+            f"<p>{tr('라이선스: {status}', status=source_text(self.license.entitlement))}</p>")
     
     def show_shortcuts(self):
         QMessageBox.information(self, tr("단축키"), tr("""
@@ -3817,6 +3919,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
             return
         self.save_settings()
         self.save_snippets()
+        self.license.shutdown()
         # 사용자가 저장(또는 폐기)을 마쳤으니 드래프트는 더 이상 필요 없음.
         # check_save 가 True 를 반환했더라도 사용자가 "Discard" 했을 수 있으니 modified 여부로 분기.
         if not self.is_modified:

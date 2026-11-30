@@ -127,7 +127,7 @@ UI 점검에서 고친 것: 영어 화면에서 가격이 도착한 뒤 구매 �
 
 - 제품 ID `nebulanote_pro`, **Store ID `9P19TZGZQQ96`**, 지속형(Durable), 수명 Forever, 콘텐츠 유형 Electronic software download, 개인 정보 수집 없음.
 - 가격: Default 시장 그룹(240개 시장) **USD 2.99** — 현재 앱 가격과 같게 둠. 표시: 앱 목록에 표시, 구매 가능.
-- 목록: 영어·한국어·일본어·중국어(간체, 중국) 4개 — 제목 `Nebula Note Pro`, 설명(200자 이내), 아이콘 `docs\store\pro-300.png`.
+- 목록: 영어·한국어·일본어·중국어(Chinese (China), zh-cn — 앱 목록과 같은 언어 코드) 4개 — 제목 `Nebula Note Pro`, 설명(200자 이내), 아이콘 `docs\store\pro-300.png`.
 - 제출 1(Submission 1) 모든 섹션 Complete. 증빙 `screenshots\pc_02_addon_submission_ready.png`.
 
 ### 앱 제출 3 (초안 완료, 미제출)
@@ -137,10 +137,13 @@ UI 점검에서 고친 것: 영어 화면에서 가격이 도착한 뒤 구매 �
 - 스토어 목록 4개 언어: 설명 첫 문장에 "무료", PDF·인쇄·SVG/PNG·포커스 모드에 Pro 표시, "7일 체험" 문구를 "무료 + Pro" 단락으로 교체, 새 기능 안내, 기능 목록 6개, 짧은 설명 수정. 저장 후 다시 열어 모든 필드 일치 확인.
   - 변경 전 원문 백업: `listing_1.3.0_live_backup.json` / 변경 후: `listing_1.4.0_free_pro.json`
 
-### 패키지 플라이트 (미완료)
+### 패키지 플라이트 (초안 완료, 미제출)
 
-- 테스터 그룹 `Sukhaverse testers`가 이미 있어 재사용(새로 만들지 않음).
-- 플라이트 생성 중 Partner Center 로그인 세션이 만료되어(계정 선택 화면) 중단. 오너 재로그인 후 이어서 진행.
+- 이름 `Pro purchase test 1.4.0`, 제출 ID `1152921505702545990`, 대상 그룹 `Sukhaverse testers`(기존 그룹 재사용, 새로 만들지 않음).
+- 패키지 `NebulaNote-1.4.0-x64.msix` Validated, 상태 Complete. 같은 패키지가 제출 3에도 그대로 남아 있음을 확인(충돌 없음).
+- 순위: 플라이트 2 > 비플라이트 1 — 테스터는 플라이트 패키지를 받는다.
+- 중간에 Partner Center 로그인 세션이 만료되어(계정 선택 화면) 아무것도 누르지 않고 멈췄고, 오너 재로그인 후 이어서 완료.
+- 증빙 `screenshots\pc_03_flight_ready.png`, `screenshots\pc_04_app_submission3_ready.png`
 
 ---
 

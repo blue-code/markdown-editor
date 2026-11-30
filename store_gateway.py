@@ -71,21 +71,41 @@ class WinRTStoreGateway:
         result = await self._ctx().get_associated_store_products_async(["Durable"])
         return find_pro_product(result.products)
 
+    def find_pro_product(self):
+        """워커 쓰레드용. 인증 전이거나 판매 지역이 아니면 None."""
+        return self._run(self._pro_product)
+
     def price(self):
         async def query():
             product = await self._pro_product()
             return product.price.formatted_price if product else None
         return self._run(query)
 
-    def purchase(self):
-        async def buy():
-            product = await asyncio.wait_for(self._pro_product(), QUERY_TIMEOUT_SECONDS)
-            if product is None:
-                return PurchaseResult.UNAVAILABLE
-            # 결제 창은 사용자가 닫을 때까지 기다린다 — 타임아웃을 걸면 결제 도중 실패로 오인한다
-            result = await product.request_purchase_async()
-            return map_purchase_status(result.status)
-        return self._run(buy, timeout=None)
+    def begin_purchase(self, product, on_result):
+        """반드시 UI 쓰레드에서 부른다 — RequestPurchaseAsync 는 UI 쓰레드 호출이 계약이다.
+
+        결제 창은 사용자가 닫을 때까지 떠 있으므로 기다리지 않고 완료 콜백으로 결과를 넘긴다.
+        콜백은 WinRT 쓰레드에서 올 수 있으니 on_result 는 쓰레드 안전해야 한다(Qt 시그널 emit 권장).
+        """
+        operation = product.request_purchase_async()
+
+        def completed(op, status):
+            on_result(purchase_result_from_operation(op, status))
+
+        operation.completed = completed
+
+
+# AsyncStatus: Started=0, Completed=1, Canceled=2, Error=3
+_ASYNC_COMPLETED = 1
+
+
+def purchase_result_from_operation(operation, status):
+    if int(status) != _ASYNC_COMPLETED:
+        return PurchaseResult.FAILED
+    try:
+        return map_purchase_status(operation.get_results().status)
+    except Exception:  # get_results 가 HRESULT 를 올리는 경우
+        return PurchaseResult.FAILED
 
 
 class DeveloperGateway:
@@ -106,6 +126,12 @@ class DeveloperGateway:
     def purchase(self):
         self._owned = True
         return PurchaseResult.PURCHASED
+
+    def find_pro_product(self):
+        return "dev-product"
+
+    def begin_purchase(self, product, on_result):
+        on_result(self.purchase())
 
 
 def create_gateway(packaged, hwnd_provider, environ=None):

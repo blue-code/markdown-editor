@@ -220,6 +220,29 @@ class ProLicenseServiceTest(unittest.TestCase):
         service = ProLicenseService(gateway, self.cache)
         self.assertEqual(service.refresh().source, "developer")
 
+    def test_offline_refresh_keeps_in_memory_pro_when_cache_write_failed(self):
+        # Codex 지적: 구매 후 캐시 쓰기가 실패한 상태에서 오프라인 복원하면 Pro 가 풀리면 안 된다
+        class BrokenCache(LicenseCache):
+            def save(self, entitlement):
+                pass
+        cache = BrokenCache(os.path.join(self.dir.name, "missing.json"))
+        gateway = FakeGateway()
+        service = ProLicenseService(gateway, cache)
+        service.purchase()
+        gateway.fail = True
+        self.assertTrue(service.restore().is_pro)
+
+    def test_finish_purchase_applies_store_result(self):
+        # UI 쓰레드에서 결제를 시작하고 결과만 서비스로 넘기는 경로
+        service = ProLicenseService(FakeGateway(), self.cache)
+        self.assertEqual(service.finish_purchase(PurchaseResult.PURCHASED), PurchaseResult.PURCHASED)
+        self.assertTrue(service.current.is_pro)
+
+    def test_finish_purchase_cancelled_stays_free(self):
+        service = ProLicenseService(FakeGateway(), self.cache)
+        service.finish_purchase(PurchaseResult.CANCELLED)
+        self.assertFalse(service.current.is_pro)
+
 
 if __name__ == "__main__":
     unittest.main()

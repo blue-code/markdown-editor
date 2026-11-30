@@ -58,6 +58,34 @@ class FormatTablesTest(unittest.TestCase):
         src = "just | a pipe\nnothing else"
         self.assertEqual(format_markdown_tables(src), src)
 
+    # ---- Codex 리뷰 지적(2026-11-30) 회귀 테스트 ----
+    def test_indented_code_block_is_left_alone(self):
+        src = "    | a | b |\n    |---|---|\n    | c | d |"
+        self.assertEqual(format_markdown_tables(src), src)
+
+    def test_list_nested_table_keeps_indent(self):
+        src = "- item\n  | a | bb |\n  |---|---|\n  | ccc | d |"
+        self.assertEqual(format_markdown_tables(src),
+                         "- item\n  | a   | bb  |\n  | --- | --- |\n  | ccc | d   |")
+
+    def test_longer_fence_is_not_closed_by_shorter_one(self):
+        src = "````md\n```\n| a | b |\n|---|---|\n```\n````"
+        self.assertEqual(format_markdown_tables(src), src)
+
+    def test_tilde_fence_inside_backtick_fence(self):
+        src = "```\n~~~\n| a | b |\n|---|---|\n```"
+        self.assertEqual(format_markdown_tables(src), src)
+
+    def test_pipe_inside_inline_code_stays_in_cell(self):
+        src = "| `a|b` | c |\n|---|---|\n| x | y |"
+        self.assertEqual(format_markdown_tables(src),
+                         "| `a|b` | c   |\n| ----- | --- |\n| x     | y   |")
+
+    def test_double_backslash_before_pipe_splits(self):
+        # 백슬래시 두 개 뒤의 | 는 '백슬래시 한 글자 + 구분자'
+        src = "| a\\\\| b |\n|---|---|\n| 1 | 2 |"
+        self.assertEqual(format_markdown_tables(src).splitlines()[0], "| a\\\\ | b   |")
+
 
 if __name__ == "__main__":
     unittest.main()

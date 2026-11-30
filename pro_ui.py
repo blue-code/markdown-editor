@@ -4,7 +4,8 @@
 직접 열었을 때만 보인다. 한 화면 안에서 무엇이 풀리고 무엇이 무료로 남는지와 가격을 보여 주고 끝낸다.
 """
 
-from concurrent.futures import ThreadPoolExecutor
+import queue
+import threading
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
@@ -12,7 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from i18n import tr
-from licensing import PurchaseResult
+from licensing import PurchaseResult, StoreUnavailable
 from pro_features import FREE_HIGHLIGHTS, PRO_FEATURES
 
 
@@ -21,18 +22,42 @@ class LicenseController(QObject):
 
     시그널은 반드시 QObject 의 메서드에 연결할 것 — 람다에 연결하면 워커 쓰레드에서 실행된다.
     워커를 하나로 둔 이유: StoreContext 호출이 겹치면(조회 중 구매) 결과 순서가 꼬일 수 있다.
+    워커는 데몬 쓰레드다 — ThreadPoolExecutor 쓰레드는 인터프리터 종료 때 join 되어,
+    스토어 조회 중에 창을 닫으면 프로세스가 최대 15초 남아 있었다 (Codex 리뷰 지적).
+
+    구매는 세 단계: 워커에서 상품 조회 → UI 쓰레드에서 결제 시작(RequestPurchaseAsync 계약)
+    → 완료 콜백을 시그널로 받아 워커에서 판정 반영.
     """
 
     entitlement_changed = pyqtSignal(object)
     purchase_finished = pyqtSignal(object)
     restore_finished = pyqtSignal(object)
     price_ready = pyqtSignal(object)
+    # 내부용: 워커/WinRT 쓰레드 → UI 쓰레드
+    _product_found = pyqtSignal(object)
+    _store_result = pyqtSignal(object)
 
     def __init__(self, service, parent=None):
         super().__init__(parent)
         self.service = service
         self._price = None
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nebula-store")
+        self._jobs = queue.Queue()
+        self._closed = False
+        self._worker = threading.Thread(target=self._run_jobs, name="nebula-store", daemon=True)
+        self._worker.start()
+        self._product_found.connect(self._on_product_found)
+        self._store_result.connect(self._on_store_result)
+
+    def _run_jobs(self):
+        while True:
+            job = self._jobs.get()
+            if job is None:
+                return
+            try:
+                job()
+            except Exception:
+                # 워커가 죽으면 이후 조회·구매가 전부 멈춘다 — 한 작업의 실패는 삼킨다
+                pass
 
     @property
     def entitlement(self):
@@ -47,7 +72,8 @@ class LicenseController(QObject):
         return self._price
 
     def _submit(self, fn):
-        self._executor.submit(fn)
+        if not self._closed:
+            self._jobs.put(fn)
 
     @staticmethod
     def _changed(before, after):
@@ -69,10 +95,32 @@ class LicenseController(QObject):
         self._submit(job)
 
     def purchase_async(self):
+        def find():
+            try:
+                product = self.service.gateway.find_pro_product()
+            except StoreUnavailable:
+                product = PurchaseResult.FAILED
+            self._product_found.emit(PurchaseResult.UNAVAILABLE if product is None else product)
+        self._submit(find)
+
+    def _on_product_found(self, product):
+        # UI 쓰레드 — 여기서 결제 창을 연다
+        if isinstance(product, PurchaseResult):
+            self._finish_purchase(product)
+            return
+        try:
+            self.service.gateway.begin_purchase(product, self._store_result.emit)
+        except Exception:
+            self._finish_purchase(PurchaseResult.FAILED)
+
+    def _on_store_result(self, result):
+        self._finish_purchase(result)
+
+    def _finish_purchase(self, result):
         def job():
             before = self.service.current
-            result = self.service.purchase()
-            self.purchase_finished.emit(result)
+            final = self.service.finish_purchase(result)
+            self.purchase_finished.emit(final)
             if self._changed(before, self.service.current):
                 self.entitlement_changed.emit(self.service.current)
         self._submit(job)
@@ -87,8 +135,9 @@ class LicenseController(QObject):
         self._submit(job)
 
     def shutdown(self):
-        # 결제 창이 떠 있는 채로 앱을 닫아도 종료가 막히지 않게 기다리지 않는다
-        self._executor.shutdown(wait=False, cancel_futures=True)
+        # 기다리지 않는다 — 데몬 쓰레드라 진행 중인 스토어 호출이 있어도 프로세스 종료를 막지 않는다
+        self._closed = True
+        self._jobs.put(None)
 
 
 def source_text(entitlement):

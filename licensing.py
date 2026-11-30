@@ -9,7 +9,8 @@
 스토어 쪽 구현은 store_gateway.py. 여기서는 Gateway 를 덕 타이핑으로만 쓴다:
     addon_licenses() -> [(in_app_offer_token, is_active), ...]   실패 시 StoreUnavailable
     price() -> str | None
-    purchase() -> PurchaseResult
+    purchase() -> PurchaseResult            (블로킹 구매 — 개발용·테스트 대역만 구현)
+    find_pro_product() / begin_purchase()   (실제 스토어 구매 — pro_ui.LicenseController 가 UI 쓰레드에서 시작)
     developer: bool   (패키지 밖 개발 실행이면 True)
 """
 
@@ -109,8 +110,9 @@ class ProLicenseService:
         try:
             entitlement = entitlement_from_addons(self.gateway.addon_licenses())
         except StoreUnavailable:
-            # 스토어가 답을 못 하면 마지막 판정 유지 — 산 사람이 비행기 안에서 잠기면 안 된다
-            self.current = self.cache.load() or FREE
+            # 스토어가 답을 못 하면 마지막 판정 유지 — 산 사람이 비행기 안에서 잠기면 안 된다.
+            # 파일을 다시 읽지 않는다: 시작할 때 이미 캐시를 읽었고, 그 뒤 구매로 올라간 판정은
+            # 캐시 쓰기가 실패했어도 메모리에 남아 있어야 한다 (Codex 리뷰 지적)
             return self.current
         if entitlement.is_pro and getattr(self.gateway, "developer", False):
             entitlement = Entitlement(True, "developer")
@@ -128,10 +130,15 @@ class ProLicenseService:
             return None
 
     def purchase(self):
+        """블로킹 구매(개발용 게이트웨이·테스트). 실제 스토어는 UI 쓰레드에서 시작해 finish_purchase 로 끝낸다."""
         try:
             result = self.gateway.purchase()
         except StoreUnavailable:
             return PurchaseResult.FAILED
+        return self.finish_purchase(result)
+
+    def finish_purchase(self, result):
+        """스토어 결제 결과를 판정에 반영한다. 라이선스 재조회가 있어 워커 쓰레드에서 부른다."""
         if result.unlocks:
             self.refresh()
             if not self.current.is_pro:

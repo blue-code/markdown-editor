@@ -53,6 +53,7 @@ from licensing import LicenseCache, ProLicenseService
 from pro_features import pro_label, is_locked
 from pro_ui import LicenseController, ProUpgradeDialog, source_text
 from store_gateway import create_gateway
+from text_tools import format_markdown_tables
 
 CONFIG_FILE = os.path.expanduser("~/.markdownpro_config.json")
 BACKUP_DIR = os.path.expanduser("~/.markdownpro_backups")
@@ -2327,6 +2328,7 @@ class MarkdownEditor(QMainWindow):
             create_gateway(is_msix_packaged(), lambda: self._hwnd),
             LicenseCache(LICENSE_CACHE_FILE if is_msix_packaged() else DEV_LICENSE_CACHE_FILE)), self)
         self.license.entitlement_changed.connect(self.on_entitlement_changed)
+        self._was_pro = self.license.is_pro
         
         self.load_settings()
         self.load_snippets()
@@ -3512,30 +3514,37 @@ mermaid.run({{ querySelector: '.mermaid' }});
         if not is_locked(feature, self.license.is_pro):
             return True
         dialog = ProUpgradeDialog(self.license, feature, self)
-        return dialog.exec() == QDialog.DialogCode.Accepted and self.license.is_pro
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        dialog.deleteLater()
+        return accepted and self.license.is_pro
 
     def _register_pro_action(self, action, feature):
         self._pro_actions.append((action, action.text(), feature))
         action.setText(pro_label(action.text(), feature, self.license.is_pro))
 
     def on_entitlement_changed(self, entitlement):
+        became_pro = entitlement.is_pro and not self._was_pro
+        self._was_pro = entitlement.is_pro
         for action, base_text, feature in self._pro_actions:
             action.setText(pro_label(base_text, feature, entitlement.is_pro))
         # 커스텀 CSS·단어 목표는 판정에 따라 켜지고 꺼진다
         self.update_preview()
         self.update_stats()
-        if entitlement.is_pro and not entitlement.from_cache:
+        if became_pro and not entitlement.from_cache:
             self.status_bar.showMessage(tr("Nebula Note Pro 가 활성화되었습니다. 감사합니다!"), 5000)
 
     def show_pro(self):
-        ProUpgradeDialog(self.license, None, self).exec()
+        dialog = ProUpgradeDialog(self.license, None, self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def restore_purchase(self):
         # 복원 버튼이 있는 같은 화면으로 — 결과 안내를 한 곳에서만 처리한다
         dialog = ProUpgradeDialog(self.license, None, self)
         if not self.license.is_pro:
-            dialog._restore()
+            dialog.start_restore()
         dialog.exec()
+        dialog.deleteLater()
 
     def open_store_review(self):
         QDesktopServices.openUrl(QUrl(store_review_url(is_msix_packaged())))
@@ -3681,9 +3690,12 @@ mermaid.run({{ querySelector: '.mermaid' }});
         if not self.require_pro("text_tools"):
             return
         text = self.editor.toPlainText()
-        # 간단한 테이블 정렬 (실제로는 더 복잡한 로직 필요)
-        lines = text.split('\n')
-        # 구현 생략...
+        formatted = format_markdown_tables(text)
+        if formatted != text:
+            # setPlainText 는 실행 취소 기록을 지운다 — 커서로 바꿔 Ctrl+Z 로 되돌릴 수 있게
+            cursor = self.editor.textCursor()
+            cursor.select(QTextCursor.SelectionType.Document)
+            cursor.insertText(formatted)
         self.status_bar.showMessage(tr("표 정렬 완료"), 2000)
     
     def sort_selected_lines(self):

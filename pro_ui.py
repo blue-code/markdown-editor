@@ -49,11 +49,16 @@ class LicenseController(QObject):
     def _submit(self, fn):
         self._executor.submit(fn)
 
+    @staticmethod
+    def _changed(before, after):
+        # 캐시에서 읽었는지(from_cache)는 비교하지 않는다 — 그걸 넣으면 Pro 사용자가 매번 '변경'으로 잡힌다
+        return (before.is_pro, before.source) != (after.is_pro, after.source)
+
     def refresh_async(self):
         def job():
             before = self.service.current
             after = self.service.refresh()
-            if after != before:
+            if self._changed(before, after):
                 self.entitlement_changed.emit(after)
         self._submit(job)
 
@@ -68,7 +73,7 @@ class LicenseController(QObject):
             before = self.service.current
             result = self.service.purchase()
             self.purchase_finished.emit(result)
-            if self.service.current != before:
+            if self._changed(before, self.service.current):
                 self.entitlement_changed.emit(self.service.current)
         self._submit(job)
 
@@ -77,7 +82,7 @@ class LicenseController(QObject):
             before = self.service.current
             after = self.service.restore()
             self.restore_finished.emit(after)
-            if after != before:
+            if self._changed(before, after):
                 self.entitlement_changed.emit(after)
         self._submit(job)
 
@@ -147,7 +152,7 @@ class ProUpgradeDialog(QDialog):
 
         buttons = QHBoxLayout()
         self.restore_btn = QPushButton(tr("구매 복원"))
-        self.restore_btn.clicked.connect(self._restore)
+        self.restore_btn.clicked.connect(self.start_restore)
         self.later_btn = QPushButton(tr("닫기") if self.controller.is_pro else tr("나중에"))
         self.later_btn.clicked.connect(self.reject)
         self.buy_btn = QPushButton(tr("Pro 잠금 해제"))
@@ -176,7 +181,7 @@ class ProUpgradeDialog(QDialog):
         self._set_busy(True, tr("Microsoft Store 결제 창을 여는 중…"))
         self.controller.purchase_async()
 
-    def _restore(self):
+    def start_restore(self):
         self._set_busy(True, tr("구매 내역을 확인하는 중…"))
         self.controller.restore_async()
 

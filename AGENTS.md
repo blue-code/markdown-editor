@@ -7,7 +7,9 @@ This is a Python desktop app built with PyQt6.
 - `i18n.py` / `translations.py`: UI localization (ko source text as key → en/zh/ja). Wrap every user-visible string in `tr("...")` and add a row to `translations.py`; `tests/test_i18n.py` fails on missing translations.
 - `sample_content_en.py`: English Mermaid examples and document templates (zh/ja UI also uses these).
 - `store_links.py`: Store review URL and export file-name helpers.
-- `tests/`: unit tests (`test_mermaid_blocks.py`, `test_i18n.py`, `test_store_links.py`, `test_store_packaging.py`).
+- `licensing.py` / `store_gateway.py` / `pro_ui.py` / `pro_features.py`: Free + Pro add-on (`nebulanote_pro`). Pro is granted **only** by an active add-on license — never by the app license (once the app is free, every install gets `IsActive && !IsTrial`). Gate new Pro features with `require_pro("<key>")` at the top of the feature method and add the key to `PRO_FEATURES`. Unpackaged runs are Pro; set `NEBULA_NOTE_LICENSE=free` to reproduce a free user.
+- `text_tools.py`: pure text transforms (Markdown table formatting).
+- `tests/`: unit tests (`test_mermaid_blocks.py`, `test_i18n.py`, `test_store_links.py`, `test_store_packaging.py`, `test_licensing.py`, `test_store_gateway.py`, `test_pro_features.py`, `test_pro_ui.py`, `test_text_tools.py`).
 - Store listing copy (4 languages), trial setup and submission checklist: `docs/STORE_LISTING.md`.
 - Build and packaging scripts: `build_exe.bat`, `build_installer.bat`, `build_dmg.sh`, `setup.py`, `installer.nsi`.
 - Assets: `icon.ico`, `icon_source.png`, `splash.png`.

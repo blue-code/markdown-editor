@@ -1,0 +1,154 @@
+[Document Path]
+\conductor\tracks\track_20261130_free_pro_addon\implementation.md
+
+---
+트랙ID: track_20261130_free_pro_addon
+문서경로: \conductor\tracks\track_20261130_free_pro_addon\implementation.md
+프로젝트명: Nebula Note (markdown-editor)
+작업일시: 2026-11-30
+작성자: Kent
+문서유형: Implementation
+세션목적: 무료 + Pro 애드온 구현, 검증, Partner Center 초안 기록
+track_status: draft
+parent_track: (없음)
+depends_on:
+  - (없음)
+impact_matrix:
+  track_20261130_free_pro_addon: High
+---
+
+# 무료 + Pro 구현
+
+## 1. 구현 전략
+
+판정·캐시·구매 규칙은 Qt와 Store에 의존하지 않는 순수 모듈(`licensing.py`)에 두고 TDD로 먼저 고정했다. Store 호출은 얇은 게이트웨이(`store_gateway.py`)에 가두고, UI는 워커 쓰레드 브리지(`pro_ui.py`)를 통해서만 쓴다. 잠금은 각 기능 메서드 맨 앞에서 걸어 메뉴·툴바·단축키·머메이드 뷰어 버튼 어느 경로로 들어와도 같은 화면으로 모인다.
+
+브랜치: `feat/free-pro-addon` (main은 건드리지 않음)
+- `e151b8d` 1.3.0 제출본 기준 커밋(작업 트리에만 있던 1.3.0 소스를 그대로 묶음)
+- `92792f1` 무료 + Pro 전환 — 1.4.0
+- `0745551` 표 정렬 실제 구현, 매 실행 감사 메시지 버그 수정
+
+## 2. 아키텍처
+
+```
+MarkdownEditor ──require_pro(feature)──▶ ProUpgradeDialog ──purchase/restore──┐
+     │  (잠긴 메뉴에 "(Pro)" 표시)                                           ▼
+     └── LicenseController (QObject, 단일 워커 쓰레드, 시그널로 결과 반환)
+                └── ProLicenseService (licensing.py: 판정·캐시·구매)
+                       ├── LicenseCache  ~/.markdownpro_license.json (개발 실행은 _dev)
+                       └── Gateway
+                            ├── WinRTStoreGateway  (MSIX 설치본, Windows.Services.Store)
+                            └── DeveloperGateway   (패키지 밖: 기본 Pro, NEBULA_NOTE_LICENSE=free 면 무료 흉내)
+```
+
+## 3. 컴포넌트 설계
+
+| 파일 | 역할 |
+|---|---|
+| `licensing.py` | `PRO_ADDON_TOKEN="nebulanote_pro"`, `Entitlement`, `entitlement_from_addons`, `PurchaseResult`(+StorePurchaseStatus 매핑), `LicenseCache`, `ProLicenseService` |
+| `store_gateway.py` | `WinRTStoreGateway`(get_app_license_async / get_associated_store_products_async(["Durable"]) / request_purchase_async, `initialize_with_window`), `DeveloperGateway`, `create_gateway` |
+| `pro_features.py` | 무료/Pro 경계 표(`PRO_FEATURES`, `FREE_HIGHLIGHTS`), `is_locked`, `pro_label` |
+| `pro_ui.py` | `LicenseController`, `ProUpgradeDialog`, `source_text` |
+| `text_tools.py` | `format_markdown_tables` — 전각 폭, 정렬 표시, 빠진 셀, 코드 블록 제외, CRLF 유지 |
+| `markdown_editor.py` | `require_pro`, `_register_pro_action`, `on_entitlement_changed`, `show_pro`, `restore_purchase`, 기능별 게이트, 도움말 메뉴 `💎 Nebula Note Pro...`·`구매 복원`, 정보 창에 라이선스 상태 |
+| `translations.py` | 새 문구 33행(ko/en/zh/ja) |
+| `requirements.txt` | `winrt-runtime`, `winrt-Windows.Foundation(.Collections)`, `winrt-Windows.Services.Store` (win32 한정) |
+| `app_version.py` | 1.3.0 → **1.4.0** (기능 추가 = minor) |
+| `docs\store\pro-300.png` | 애드온 목록 아이콘 300×300 |
+
+## 4. 데이터 흐름
+
+1. 시작: 캐시 판정으로 즉시 그린다 → 1.5초 뒤 워커에서 Store 조회 → Pro 여부·근거가 바뀌었을 때만 `entitlement_changed`.
+2. 잠긴 기능 클릭 → `require_pro` → 업그레이드 화면(가격은 워커에서 받아 버튼에 표시).
+3. `Pro 잠금 해제` → 워커에서 `request_purchase_async` → 결과 시그널 → 성공이면 화면이 닫히고 원래 동작이 이어진다.
+4. `구매 복원` → 라이선스 재조회(Durable은 계정에 묶여 있어 재조회로 충분).
+5. 오프라인/타임아웃 → `StoreUnavailable` → 마지막 캐시 판정 유지(없으면 무료).
+
+## 5. 예외 처리
+
+| 상황 | 처리 |
+|---|---|
+| Store 조회 실패·타임아웃(15초) | 캐시 판정 유지 |
+| 애드온 미인증·판매 지역 아님 | `UNAVAILABLE` → "지금은 Pro 를 구매할 수 없습니다…" |
+| 결제 취소 | 안내 없이 버튼만 다시 활성화 |
+| 네트워크·서버 오류 | "구매를 완료하지 못했습니다…" |
+| 결제 직후 라이선스 지연 | 구매 성공 응답을 믿고 Pro 캐시 |
+| 환불(애드온 비활성) | 온라인 조회 시 무료로 내려가고 캐시도 갱신 |
+| 결제 창이 떠 있는 동안 닫기 | busy 동안 닫기·Esc 무시 |
+| 포커스 모드 | 켜는 쪽만 잠금, 나가기(Esc·F11)는 항상 가능 |
+| 이전에 설정한 커스텀 CSS·단어 목표 | 무료면 적용하지 않고, Pro가 되면 다시 적용 |
+
+## 6. 테스트 전략
+
+### 단위 테스트 (`python -m unittest discover -s tests`)
+
+- 전체 **99건 통과** (기존 44 + 신규 55).
+- `test_licensing.py` 28건: 애드온 판정 5(앱 라이선스만으로 Pro 불가를 시그니처로 고정), 결제 상태 매핑 3, 캐시 5, 서비스 15(캐시 시작·오프라인 유지·온라인 다운그레이드·구매 성공/이미 보유/지연/취소/예외·복원·가격·개발 근거).
+- `test_store_gateway.py` 7건, `test_pro_features.py` 5건, `test_pro_ui.py` 3건, `test_text_tools.py` 11건, `test_i18n.py`에 Pro 문구 번역 누락 검사 1건.
+
+### UI 실행 확인 (실제 앱 창, 임시 홈 디렉터리로 실행해 오너 설정 미오염)
+
+`NEBULA_NOTE_LICENSE=free`로 무료 사용자를 재현해 다음을 확인했다.
+
+| 단계 | 결과 | 스크린숏 |
+|---|---|---|
+| 무료 상태 메인 창 | 정상, 팝업 없음 | `screenshots\ko_01_main_free.png`, `en_01_main_free.png` |
+| 도구 메뉴 | 잠긴 항목에 "(Pro)" | `screenshots\ko_02_tools_menu_free.png` |
+| 잠긴 기능(빈 줄 제거) 클릭 | 업그레이드 화면, 가격 버튼 | `screenshots\ko_03_upgrade_dialog.png`, `en_03_upgrade_dialog.png` |
+| 구매 → 원래 동작 이어짐 | 빈 줄 제거됨, 상태 표시줄 감사 메시지 | `screenshots\ko_04_main_pro.png` |
+| 구매 후 메뉴 | "(Pro)" 사라짐 | `screenshots\ko_05_tools_menu_pro.png` |
+| Pro 상태 화면 | "라이선스: Pro (평생 이용권)" | `screenshots\ko_06_pro_status.png` |
+| 표 정렬 | 한글 폭 맞춤, Ctrl+Z 복원 | `screenshots\ko_07_table_before.png`, `ko_08_table_after.png` |
+
+UI 점검에서 고친 것: 영어 화면에서 가격이 도착한 뒤 구매 버튼 글자가 잘리던 문제(버튼 최소 폭 재계산).
+
+### 빌드
+
+`build_msix.ps1` → `dist\NebulaNote-1.4.0-x64.msix` (168.8MB, 매니페스트 Version 1.4.0.0). 번들에 `winrt\windows\services\store\_table.pywinrt` 포함 확인. Partner Center 업로드 후 "Validated".
+
+### 남은 검증
+
+- 실제 Store 결제 흐름(가격 표시, 결제 창, 구매 후 이어짐, 재실행 시 Pro 유지, 다른 PC 복원): 애드온 인증 후 패키지 플라이트에서 확인.
+
+## 7. 개선 포인트
+
+- Pro 가격 실험(StitchScope는 $6.99 → $9.99 실험 중). 설치 데이터가 쌓이면 판단.
+- 업그레이드 화면 노출·구매 전환 측정 수단이 없다(사용 통계를 수집하지 않는 정책). Partner Center 애드온 획득 보고서로만 본다.
+
+---
+
+## Partner Center 기록 (2026-11-30)
+
+### 유료 구매 재확인 (Free 전환 조건)
+
+- 11:4x, 15:0x 두 번 확인: 앱 획득 보고서 최근 1개월 페이지 조회 149, 설치 0, 획득·총매출 "No data". 1.2.0이 11/18 이전에 출시됐으므로 이 기간이 공개 기간 전체를 덮는다. → Free 전환 진행.
+
+### Pro 애드온 (초안 완료, 미제출)
+
+- 제품 ID `nebulanote_pro`, **Store ID `9P19TZGZQQ96`**, 지속형(Durable), 수명 Forever, 콘텐츠 유형 Electronic software download, 개인 정보 수집 없음.
+- 가격: Default 시장 그룹(240개 시장) **USD 2.99** — 현재 앱 가격과 같게 둠. 표시: 앱 목록에 표시, 구매 가능.
+- 목록: 영어·한국어·일본어·중국어(간체, 중국) 4개 — 제목 `Nebula Note Pro`, 설명(200자 이내), 아이콘 `docs\store\pro-300.png`.
+- 제출 1(Submission 1) 모든 섹션 Complete. 증빙 `screenshots\pc_02_addon_submission_ready.png`.
+
+### 앱 제출 3 (초안 완료, 미제출)
+
+- 패키지: `NebulaNote-1.4.0-x64.msix` Validated (1.3.0 패키지는 저장 시 자동 제거).
+- 가격 및 가용성: 기본 가격 **0(Free)**, 무료 체험 **No free trial**. 시장 그룹은 Default 하나라 시장별 가격 재정의 없음.
+- 스토어 목록 4개 언어: 설명 첫 문장에 "무료", PDF·인쇄·SVG/PNG·포커스 모드에 Pro 표시, "7일 체험" 문구를 "무료 + Pro" 단락으로 교체, 새 기능 안내, 기능 목록 6개, 짧은 설명 수정. 저장 후 다시 열어 모든 필드 일치 확인.
+  - 변경 전 원문 백업: `listing_1.3.0_live_backup.json` / 변경 후: `listing_1.4.0_free_pro.json`
+
+### 패키지 플라이트 (미완료)
+
+- 테스터 그룹 `Sukhaverse testers`가 이미 있어 재사용(새로 만들지 않음).
+- 플라이트 생성 중 Partner Center 로그인 세션이 만료되어(계정 선택 화면) 중단. 오너 재로그인 후 이어서 진행.
+
+---
+
+## 심사 순서 (애드온은 앱이 그 애드온을 아는 버전과 함께 심사받아야 한다)
+
+1. **애드온 제출 1** 과 **1.4.0 패키지(플라이트 또는 제출 3)** 를 같은 날 함께 인증에 넣는다. 1.3.0 이하 버전은 `nebulanote_pro`를 모르므로 애드온만 먼저 게시되면 살 곳이 없는 상품이 된다.
+2. 권장 순서(비공개 확인 후 공개):
+   1. 애드온 제출 1 + 패키지 플라이트 "Pro purchase test 1.4.0" 제출 → 인증 통과.
+   2. 테스터 계정으로 플라이트 설치 → 업그레이드 화면 가격 표시, 결제, 구매 후 기능 이어짐, 재실행 후 Pro 유지, `구매 복원` 확인(필요하면 구매 후 환불).
+   3. 확인되면 **앱 제출 3**(1.4.0 + Free + 새 목록) 제출.
+3. 플라이트를 건너뛰는 경우: 애드온 제출 1과 앱 제출 3을 같이 제출. 앱 인증이 먼저 끝나 애드온이 아직 없으면 앱은 "지금은 Pro 를 구매할 수 없습니다" 안내만 하고 무료 기능은 정상 동작한다.

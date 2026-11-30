@@ -1,4 +1,11 @@
-# Microsoft Store 등록 정보 키트 (v1.3.0)
+# Microsoft Store 등록 정보 키트 (v1.3.0 → v1.4.0 무료 + Pro)
+
+> **v1.4.0 변경(2026-11-30)**: 앱은 **무료**, Pro 기능은 애드온 `nebulanote_pro`(Durable, 평생, Store ID `9P19TZGZQQ96`, 기본 $2.99)로 판다.
+> 7일 체험은 없앴다. 무료/Pro 경계·심사 순서·Partner Center 기록은
+> `conductor/tracks/track_20261130_free_pro_addon/` (plan.md, implementation.md) 가 기준이다.
+> 실제 Partner Center 목록 문안(4개 언어)은 이 문서 4절이 아니라
+> `conductor/tracks/track_20261130_free_pro_addon/listing_1.4.0_free_pro.json` 이 최신이다.
+> 아래 1~6절은 1.3.0 당시 기록으로 남겨 둔다.
 
 Partner Center → 제출 → **Store 목록** 화면에 그대로 붙여넣기 위한 문안과 설정 절차를 모은 문서다.
 제출 절차는 `docs/MS_STORE_배포가이드.md` 를 따른다.

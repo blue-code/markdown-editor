@@ -5,4 +5,4 @@ About 창, MSIX 매니페스트, 빌드 산출물 파일명이 모두 여기서 
 """
 
 APP_NAME = "Nebula Note"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"

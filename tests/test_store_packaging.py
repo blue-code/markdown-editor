@@ -93,6 +93,12 @@ class ManifestTests(unittest.TestCase):
         types = [t.text for t in self.root.iter(f"{UAP_NS}FileType")]
         self.assertEqual(types, [".md", ".markdown"])
 
+    def test_declares_every_ui_language_with_english_first(self):
+        # 스토어 목록의 지원 언어 표시가 이 선언에서 나온다 — UI 언어와 어긋나면 검색·필터에서 빠진다
+        langs = [r.get("Language") for r in self.root.iter(f"{FOUNDATION_NS}Resource")]
+        self.assertEqual(langs[0], "en-US")
+        self.assertEqual({lang.split("-")[0] for lang in langs}, {"en", "ko", "ja", "zh"})
+
     def test_every_referenced_logo_is_generated(self):
         generated = {f"Assets\\{spec.filename}" for spec in LOGO_SPECS}
         for attr in ("Square150x150Logo", "Square44x44Logo", "Wide310x150Logo"):

@@ -4,7 +4,11 @@
 This is a Python desktop app built with PyQt6.
 - `markdown_editor.py`: main application window, editor, preview, dialogs, and UI actions.
 - `mermaid_utils.py`: Mermaid block extraction helpers used by preview/viewer logic.
-- `tests/test_mermaid_blocks.py`: unit tests for Mermaid parsing behavior.
+- `i18n.py` / `translations.py`: UI localization (ko source text as key → en/zh/ja). Wrap every user-visible string in `tr("...")` and add a row to `translations.py`; `tests/test_i18n.py` fails on missing translations.
+- `sample_content_en.py`: English Mermaid examples and document templates (zh/ja UI also uses these).
+- `store_links.py`: Store review URL and export file-name helpers.
+- `tests/`: unit tests (`test_mermaid_blocks.py`, `test_i18n.py`, `test_store_links.py`, `test_store_packaging.py`).
+- Store listing copy (4 languages), trial setup and submission checklist: `docs/STORE_LISTING.md`.
 - Build and packaging scripts: `build_exe.bat`, `build_installer.bat`, `build_dmg.sh`, `setup.py`, `installer.nsi`.
 - Assets: `icon.ico`, `icon_source.png`, `splash.png`.
 

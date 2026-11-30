@@ -49,8 +49,8 @@ powershell -ExecutionPolicy Bypass -File build_msix.ps1 -SkipExe -TestSign
 
 1. Partner Center → 제출 생성 → **Packages** 에 `.msix` 업로드
 2. **runFullTrust 사유** 입력 (예: "PyQt6 기반 Win32 데스크톱 앱으로, 로컬 마크다운 파일 편집과 Chromium 기반 미리보기를 위해 필요")
-3. 스토어 등록 정보: 설명, 스크린샷(최소 1장, 1366×768 이상 권장), 개인정보 처리방침 URL
-4. 연령 등급 설문 → 가격/지역 → 제출
+3. 스토어 등록 정보: 설명, 스크린샷(최소 1장, 1366×768 이상 권장), 개인정보 처리방침 URL — 언어별 문안·검색어·스크린샷 구성은 [`STORE_LISTING.md`](STORE_LISTING.md)
+4. 연령 등급 설문 → 가격/지역(무료 평가판 7일 권장 — `STORE_LISTING.md` 2절) → 제출
 
 ## 6. 버전 관리
 

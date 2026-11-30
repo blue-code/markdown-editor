@@ -1,239 +1,163 @@
-# Nebula Note v1.0
+# Nebula Note
 
-> ✨ Pure & Sexy Markdown Editor - Mermaid 19종 다이어그램 완벽 지원
+> 오프라인에서 동작하는 Mermaid 19종 · LaTeX 수식 · 원클릭 PDF 내보내기를 갖춘 마크다운 에디터
 
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-9MV861N790ZF-0078D4.svg)](https://apps.microsoft.com/detail/9MV861N790ZF)
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)]()
 [![PyQt6](https://img.shields.io/badge/PyQt6-6.4+-green.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)]()
 
+현재 버전은 `app_version.py` 의 `APP_VERSION` 이 단일 출처다. 정보 창, MSIX, 빌드 산출물 파일명이 모두 이 값을 읽는다.
+
 ## ✨ 주요 기능
 
 ### 📝 마크다운 편집
-- **실시간 미리보기** - 작성하면서 바로 결과 확인
-- **구문 강조** - 마크다운 문법 색상 구분
-- **자동 완성** - 마크다운 문법 자동 제안
-- **스니펫** - Tab으로 빠른 텍스트 확장
+- **실시간 미리보기** + 동기 스크롤
+- **구문 강조**, **자동 완성**, **스니펫**(Tab 확장)
+- **찾기/바꾸기** — 대소문자·전체 단어·정규식
+- **이미지 드래그 앤 드롭** — 문서 옆 `assets/` 로 복사 후 링크 자동 삽입
+- **드래프트 자동 복구**, **마지막 파일 자동 열기**, 외부 변경 감지
 
-### 📊 Mermaid 다이어그램 (19종 지원!)
+### 📊 Mermaid 다이어그램 (19종, 오프라인)
 
 | 카테고리 | 다이어그램 |
 |----------|-----------|
 | **플로우** | Flowchart (TD/LR), Block Diagram |
-| **시퀀스** | Sequence, ZenUML |
+| **시퀀스** | Sequence |
 | **구조** | Class, ER, C4 Context |
 | **상태** | State Diagram |
-| **프로젝트** | Gantt, Timeline, User Journey |
+| **프로젝트** | Gantt, Timeline, User Journey, Kanban |
 | **데이터** | Pie Chart, XY Chart, Sankey, Quadrant |
 | **기타** | Mindmap, Git Graph, Requirement |
 
+Mermaid 와 MathJax 는 `assets/` 에 번들되어 있어 **인터넷 연결 없이도 렌더링된다**.
+
 ### 🔍 Mermaid 뷰어
-- **확대/축소**: 10% ~ 500%
-- **화면 맞춤**: 전체 차트 한눈에 보기
-- **전체 화면**: F11 또는 버튼
-- **내보내기**: SVG, PNG, PNG @2x (고해상도)
+- 벡터 재렌더 확대/축소, 커서 기준 줌, 드래그 패닝
+- 여러 다이어그램 사이 이동 (← / →)
+- 전체 화면, SVG · PNG · PNG @2x 내보내기
 
-### 🎯 포커스 모드
-- 방해 없는 글쓰기 환경
-- 메뉴, 툴바, 사이드바 자동 숨김
-- 전체 화면 + 최적화된 타이포그래피
-- ESC로 빠른 종료
+### 📤 내보내기
+- **PDF** — `Ctrl+Shift+E`, 미리보기 결과(다이어그램·수식 포함)를 그대로 저장. 다크 모드에서도 본문은 흰 바탕으로 출력
+- **HTML** — 받는 사람 PC 에서도 열리도록 라이브러리 경로를 CDN 으로 치환
+- **인쇄 미리보기** — `Ctrl+P`
 
-### 📑 문서 관리
-- **문서 개요** - 제목 기반 TOC 자동 생성
-- **문서 통계** - 단어, 문자, 읽기 시간, 마크다운 요소
-- **단어 목표** - 글쓰기 목표 설정 및 진행률
-- **백업** - 수동 백업 생성
-- **자동 저장** - 1분마다 자동 저장
+### 🌐 다국어 UI
+- 한국어 · English · 日本語 · 简体中文
+- 최초 실행 시 시스템 언어를 따르고(미지원 언어는 영어), `보기 > 🌐 언어` 에서 변경 — 재시작 후 적용
+- 예제·템플릿 본문은 한국어/영어 두 벌 (일본어·중국어 UI 는 영어 예제 표시)
 
-### 🛠️ 추가 기능
-- **다크/라이트 모드**
-- **예제 템플릿** - README, 회의록, 블로그 등
-- **스니펫 관리** - 커스텀 스니펫 추가/편집
-- **찾기/바꾸기** - 정규식 지원
-- **테이블/링크/이미지 삽입 도구**
-- **이모지 선택기**
+### 🛠️ 그 밖에
+- 포커스 모드, 다크 모드, 커스텀 CSS
+- 파일 탐색기, 문서 개요(TOC), 문서 통계, 단어 목표
+- 예제 템플릿(README, 회의록, 기술 문서, 블로그), 이모지 선택기
+- 표 정렬, 줄 정렬, 빈 줄 제거
 
 ## 📦 설치
+
+### Microsoft Store (권장)
+
+[Microsoft Store 에서 설치](https://apps.microsoft.com/detail/9MV861N790ZF) — 7일 무료 체험, 자동 업데이트.
 
 ### 소스에서 실행
 
 ```bash
-# 저장소 다운로드
-cd markdown-editor
-
-# 가상환경 생성 (권장)
-python3 -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# 의존성 설치
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-
-# 실행
 python markdown_editor.py
 ```
 
-### Windows EXE 빌드
+## 🔨 빌드
 
-```powershell
-# 의존성 설치
-python -m venv venv
-.\venv\Scripts\activate
-pip install --upgrade pip
-pip install -r requirements.txt
-pip install pyinstaller
+| 대상 | 명령 | 산출물 |
+|---|---|---|
+| Windows EXE | `build_exe.bat` | `dist\Nebula Note\Nebula Note.exe` |
+| NSIS 설치 파일 | `build_installer.bat` (NSIS 가 PATH 에 필요) | `dist\NebulaNote-Setup.exe` |
+| Microsoft Store MSIX | `powershell -ExecutionPolicy Bypass -File build_msix.ps1` | `dist\NebulaNote-<버전>-x64.msix` |
+| macOS DMG | `./build_dmg.sh` | `dist/Nebula Note-<버전>.dmg` |
 
-# 실행 파일 빌드 (dist/Nebula Note/Nebula Note.exe 생성)
-pyinstaller --noconfirm --windowed --name Nebula Note markdown_editor.py
-
-# 또는 스크립트로 한 번에 실행
-build_exe.bat
-```
-
-### Windows 설치 파일(NSIS) 빌드
-
-```powershell
-# NSIS 설치 후 makensis.exe가 PATH에 있어야 합니다.
-# https://nsis.sourceforge.io/Download
-
-# EXE 빌드 + 인스톨러 생성
-build_installer.bat
-
-# 결과: dist\NebulaNote-Setup.exe
-```
-
-### macOS DMG 빌드
-
-```bash
-# 빌드 스크립트 실행
-chmod +x build_dmg.sh
-./build_dmg.sh
-
-# 결과: dist/Nebula Note-3.0.0.dmg
-```
-
-## 🚀 사용법
-
-### 기본 편집
-
-1. 왼쪽 에디터에서 마크다운 작성
-2. 오른쪽 미리보기에서 실시간 확인
-3. 툴바 또는 단축키로 서식 적용
-
-### Mermaid 다이어그램
-
-에디터에서 Mermaid 코드 블록 작성:
-
-~~~markdown
-```mermaid
-flowchart TD
-    A[시작] --> B{조건}
-    B -->|Yes| C[처리]
-    B -->|No| D[종료]
-```
-~~~
-
-**뷰어 열기**: `Ctrl+M` 또는 툴바 📈 버튼
-
-### 스니펫 사용
-
-트리거 입력 후 `Tab` 키:
-
-| 트리거 | 결과 |
-|--------|------|
-| `todo` | `- [ ] ` |
-| `done` | `- [x] ` |
-| `note` | `> **📝 Note:** ` |
-| `warn` | `> **⚠️ Warning:** ` |
-| `date` | 현재 날짜 |
-| `mermaid` | Mermaid 코드 블록 |
+- EXE 빌드 직후 `prune_build.ps1` 이 불필요한 Chromium 리소스를 제거한다. 지원 언어(ko/ja/zh-CN)의 Qt 번역은 유지된다.
+- 스토어 제출 절차: [`docs/MS_STORE_배포가이드.md`](docs/MS_STORE_배포가이드.md)
+- 스토어 등록 문안·체험판 설정: [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md)
 
 ## ⌨️ 단축키
 
 | 단축키 | 기능 |
 |--------|------|
-| `Ctrl+N` | 새 문서 |
-| `Ctrl+O` | 열기 |
-| `Ctrl+S` | 저장 |
+| `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | 새 문서 / 열기 / 저장 |
 | `Ctrl+Shift+S` | 다른 이름으로 저장 |
+| `F5` | 디스크에서 다시 읽기 |
+| `Ctrl+Shift+E` | PDF 내보내기 |
+| `Ctrl+P` | 인쇄 미리보기 |
 | `Ctrl+F` | 찾기/바꾸기 |
-| `Ctrl+Z` / `Ctrl+Y` | 실행 취소 / 다시 실행 |
 | `Ctrl+1/2/3/4` | 제목 1/2/3/4 |
-| `Ctrl+B` | **굵게** |
-| `Ctrl+I` | *기울임* |
+| `Ctrl+B` / `Ctrl+I` | 굵게 / 기울임 |
 | `Ctrl+K` | 링크 삽입 |
 | `Ctrl+D` | 날짜 삽입 |
 | `Ctrl+M` | Mermaid 뷰어 |
-| `Ctrl+Shift+C` | 코드 블록 |
-| `F11` | 포커스 모드 |
-| `Esc` | 포커스 모드 종료 |
+| `F11` / `Esc` | 포커스 모드 / 종료 |
 | `Tab` | 스니펫 확장 |
 
-### Mermaid 뷰어 단축키
+### Mermaid 뷰어
 
 | 단축키 | 기능 |
 |--------|------|
-| `F11` | 전체 화면 토글 |
-| `Esc` | 전체 화면 종료 |
-| `+` / `=` | 확대 |
-| `-` | 축소 |
-| `0` | 100% |
+| `← / →` | 이전 / 다음 다이어그램 |
+| `F` | 화면에 맞춤 |
+| `0` | 실제 크기 (1:1) |
+| `Ctrl + / -`, `Ctrl+휠` | 확대 / 축소 |
+| `휠` / `Shift+휠` / 드래그 | 패닝 |
+| 더블클릭 | fit ↔ 1:1 |
+| `F11` | 전체 화면 |
 
 ## 📁 프로젝트 구조
 
 ```
 markdown-editor/
-├── markdown_editor.py   # 메인 프로그램 (~1500줄)
-├── setup.py             # py2app 빌드 설정
-├── build_dmg.sh         # DMG 빌드 스크립트
-├── requirements.txt     # Python 의존성
-└── README.md           # 이 파일
+├── markdown_editor.py     # 메인 창·에디터·미리보기·다이얼로그
+├── i18n.py                # 언어 결정, tr() 번역 함수
+├── translations.py        # UI 번역 카탈로그 (ko 원문 → en/zh/ja)
+├── sample_content_en.py   # 영어판 Mermaid 예제·문서 템플릿
+├── store_links.py         # 스토어 평가 URL, 내보내기 기본 파일명
+├── mermaid_utils.py       # Mermaid 블록 추출
+├── store_packaging.py     # MSIX 스테이징·매니페스트 생성
+├── app_version.py         # 버전 단일 출처
+├── assets/                # 번들 Mermaid · MathJax
+├── msix/                  # AppxManifest 템플릿
+├── tests/                 # unittest
+└── docs/                  # 배포 가이드, 스토어 등록 키트
 ```
+
+## 🌐 번역 추가·수정
+
+1. UI 코드에서 문구를 `tr("한국어 원문")` 으로 감싼다. 변수는 `tr("저장됨: {path}", path=p)` 처럼 넘긴다.
+2. `translations.py` 의 `_ROWS` 에 `(원문, English, 简体中文, 日本語)` 행을 추가한다.
+3. `python -m unittest discover -s tests -v` — 누락된 번역, 자리표시자 불일치, 번역문에 남은 한글을 테스트가 잡아준다.
 
 ## 🔧 설정 파일
 
 | 파일 | 위치 | 내용 |
 |------|------|------|
-| 설정 | `~/.markdownpro_config.json` | 다크 모드, 최근 파일, 단어 목표 |
+| 설정 | `~/.markdownpro_config.json` | 다크 모드, UI 언어, 최근 파일, 단어 목표 |
 | 스니펫 | `~/.markdownpro_snippets.json` | 커스텀 스니펫 |
+| 드래프트 | `~/.markdownpro_draft.json` | 미저장 작업 자동 복구용 |
 | 백업 | `~/.markdownpro_backups/` | 수동 백업 파일 |
-
-## 📋 요구사항
-
-- **Python**: 3.9+
-- **PyQt6**: 6.4+
-- **PyQt6-WebEngine**: Mermaid 렌더링 (QtWebChannel은 PyQt6에 포함)
-- **markdown**: 마크다운 변환
-- **Pillow**: 아이콘 생성 (빌드용)
 
 ## ⚠️ 문제 해결
 
-### Mermaid가 렌더링되지 않음
-- 인터넷 연결 확인 (CDN에서 Mermaid.js 로드)
-- PyQt6-WebEngine 설치 확인
+### Mermaid 나 수식이 렌더링되지 않음
+- `assets/mermaid/mermaid.min.js`, `assets/mathjax/tex-svg-full.js` 가 있는지 확인한다 (빌드 시 번들 누락 여부).
+- `pip install PyQt6-WebEngine` 설치 여부를 확인한다.
+
+### 다크 모드 PDF 의 다이어그램이 어둡게 나옴
+Mermaid SVG 는 렌더링 시점의 테마 색으로 고정된다. 밝은 다이어그램이 필요하면 라이트 모드에서 내보낸다.
 
 ### macOS 보안 경고
 ```bash
-# 격리 속성 제거
-xattr -cr /Applications/Nebula Note.app
-```
-
-### WebEngine 오류
-```bash
-# Ubuntu/Debian
-sudo apt install python3-pyqt6.qtwebengine
-
-# pip
-pip install PyQt6-WebEngine
+xattr -cr "/Applications/Nebula Note.app"
 ```
 
 ## 📄 라이선스
 
 MIT License
-
-## 🤝 기여
-
-이슈와 PR을 환영합니다!
-
----
-
-Made with ❤️ using Python & PyQt6

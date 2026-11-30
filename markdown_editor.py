@@ -29,11 +29,13 @@ from PyQt6.QtWidgets import (
     QTreeView, QHeaderView, QStyle
 )
 from PyQt6.QtCore import (
-    Qt, QTimer, QSize, QUrl, pyqtSignal, QRegularExpression, QObject, pyqtSlot, QDir
+    Qt, QTimer, QSize, QUrl, pyqtSignal, QRegularExpression, QObject, pyqtSlot, QDir,
+    QLocale, QTranslator, QLibraryInfo
 )
 from PyQt6.QtGui import (
     QFont, QAction, QKeySequence, QTextCharFormat, QSyntaxHighlighter,
-    QColor, QTextCursor, QShortcut, QTextDocument, QFileSystemModel
+    QColor, QTextCursor, QShortcut, QTextDocument, QFileSystemModel,
+    QDesktopServices, QActionGroup
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebEngineCore import QWebEnginePage
@@ -42,6 +44,11 @@ from PyQt6.QtWebChannel import QWebChannel
 import markdown
 
 from mermaid_utils import extract_mermaid_blocks
+from store_links import default_export_name, store_review_url
+from i18n import (
+    SUPPORTED_LANGUAGES, current_language, resolve_language, set_language, tr, tr_for
+)
+from sample_content_en import EXAMPLE_TEMPLATES_EN, MERMAID_EXAMPLES_EN
 
 CONFIG_FILE = os.path.expanduser("~/.markdownpro_config.json")
 BACKUP_DIR = os.path.expanduser("~/.markdownpro_backups")
@@ -785,6 +792,20 @@ def hello():
 """,
 }
 
+def localized_mermaid(key):
+    # 예제 본문은 ko/en 두 벌만 유지한다. zh/ja 는 영어 예제를 보여준다 —
+    # 예제는 사용자가 곧 덮어쓸 자리표시용이라 언어별 번역 비용 대비 효과가 작다.
+    if current_language() != "ko":
+        return MERMAID_EXAMPLES_EN.get(key, MERMAID_EXAMPLES[key])
+    return MERMAID_EXAMPLES[key]
+
+
+def localized_template(key):
+    if current_language() != "ko":
+        return EXAMPLE_TEMPLATES_EN.get(key, EXAMPLE_TEMPLATES[key])
+    return EXAMPLE_TEMPLATES[key]
+
+
 # 자동완성
 AUTOCOMPLETE_ITEMS = [
     "# ", "## ", "### ", "#### ", "##### ", "###### ",
@@ -968,30 +989,30 @@ class DocumentStats:
 class TableDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("테이블 삽입")
+        self.setWindowTitle(tr("테이블 삽입"))
         self.setMinimumWidth(300)
         layout = QVBoxLayout(self)
         
         grid = QGridLayout()
-        grid.addWidget(QLabel("행:"), 0, 0)
+        grid.addWidget(QLabel(tr("행:")), 0, 0)
         self.rows = QSpinBox()
         self.rows.setRange(1, 20)
         self.rows.setValue(3)
         grid.addWidget(self.rows, 0, 1)
         
-        grid.addWidget(QLabel("열:"), 1, 0)
+        grid.addWidget(QLabel(tr("열:")), 1, 0)
         self.cols = QSpinBox()
         self.cols.setRange(1, 10)
         self.cols.setValue(3)
         grid.addWidget(self.cols, 1, 1)
         layout.addLayout(grid)
         
-        self.header_check = QCheckBox("헤더 포함")
+        self.header_check = QCheckBox(tr("헤더 포함"))
         self.header_check.setChecked(True)
         layout.addWidget(self.header_check)
         
         self.align_combo = QComboBox()
-        self.align_combo.addItems(["왼쪽 정렬", "가운데 정렬", "오른쪽 정렬"])
+        self.align_combo.addItems([tr("왼쪽 정렬"), tr("가운데 정렬"), tr("오른쪽 정렬")])
         layout.addWidget(self.align_combo)
         
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -1012,7 +1033,7 @@ class TableDialog(QDialog):
         
         lines = []
         if self.header_check.isChecked():
-            lines.append("| " + " | ".join([f"헤더{i+1}" for i in range(c)]) + " |")
+            lines.append("| " + " | ".join([tr("헤더{n}", n=i + 1) for i in range(c)]) + " |")
             lines.append("| " + " | ".join([sep for _ in range(c)]) + " |")
             r -= 1
         for _ in range(r):
@@ -1023,11 +1044,11 @@ class TableDialog(QDialog):
 class LinkDialog(QDialog):
     def __init__(self, parent=None, selected=""):
         super().__init__(parent)
-        self.setWindowTitle("링크 삽입")
+        self.setWindowTitle(tr("링크 삽입"))
         self.setMinimumWidth(400)
         layout = QVBoxLayout(self)
         
-        layout.addWidget(QLabel("표시 텍스트:"))
+        layout.addWidget(QLabel(tr("표시 텍스트:")))
         self.text_edit = QLineEdit(selected)
         layout.addWidget(self.text_edit)
         
@@ -1036,9 +1057,9 @@ class LinkDialog(QDialog):
         self.url_edit.setPlaceholderText("https://")
         layout.addWidget(self.url_edit)
         
-        layout.addWidget(QLabel("제목 (선택):"))
+        layout.addWidget(QLabel(tr("제목 (선택):")))
         self.title_edit = QLineEdit()
-        self.title_edit.setPlaceholderText("마우스 오버시 표시")
+        self.title_edit.setPlaceholderText(tr("마우스 오버시 표시"))
         layout.addWidget(self.title_edit)
         
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -1047,7 +1068,7 @@ class LinkDialog(QDialog):
         layout.addWidget(btns)
     
     def get_markdown(self):
-        text = self.text_edit.text() or "링크"
+        text = self.text_edit.text() or tr("링크")
         url = self.url_edit.text() or "#"
         title = self.title_edit.text()
         if title:
@@ -1058,34 +1079,34 @@ class LinkDialog(QDialog):
 class ImageDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("이미지 삽입")
+        self.setWindowTitle(tr("이미지 삽입"))
         self.setMinimumWidth(400)
         layout = QVBoxLayout(self)
         
-        layout.addWidget(QLabel("대체 텍스트:"))
+        layout.addWidget(QLabel(tr("대체 텍스트:")))
         self.alt = QLineEdit()
         layout.addWidget(self.alt)
         
-        layout.addWidget(QLabel("경로/URL:"))
+        layout.addWidget(QLabel(tr("경로/URL:")))
         url_layout = QHBoxLayout()
         self.url = QLineEdit()
         url_layout.addWidget(self.url)
-        browse = QPushButton("찾기")
+        browse = QPushButton(tr("찾기"))
         browse.clicked.connect(self.browse)
         url_layout.addWidget(browse)
         layout.addLayout(url_layout)
         
-        layout.addWidget(QLabel("크기 (선택):"))
+        layout.addWidget(QLabel(tr("크기 (선택):")))
         size_layout = QHBoxLayout()
         self.width = QSpinBox()
         self.width.setRange(0, 2000)
-        self.width.setSpecialValueText("자동")
-        size_layout.addWidget(QLabel("너비:"))
+        self.width.setSpecialValueText(tr("자동"))
+        size_layout.addWidget(QLabel(tr("너비:")))
         size_layout.addWidget(self.width)
         self.height = QSpinBox()
         self.height.setRange(0, 2000)
-        self.height.setSpecialValueText("자동")
-        size_layout.addWidget(QLabel("높이:"))
+        self.height.setSpecialValueText(tr("자동"))
+        size_layout.addWidget(QLabel(tr("높이:")))
         size_layout.addWidget(self.height)
         layout.addLayout(size_layout)
         
@@ -1095,12 +1116,12 @@ class ImageDialog(QDialog):
         layout.addWidget(btns)
     
     def browse(self):
-        path, _ = QFileDialog.getOpenFileName(self, "이미지 선택", "", "이미지 (*.png *.jpg *.jpeg *.gif *.svg *.webp)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("이미지 선택"), "", tr("이미지 (*.png *.jpg *.jpeg *.gif *.svg *.webp)"))
         if path:
             self.url.setText(path)
     
     def get_markdown(self):
-        alt = self.alt.text() or "이미지"
+        alt = self.alt.text() or tr("이미지")
         url = self.url.text() or "image.png"
         md = f"![{alt}]({url})"
         
@@ -1121,13 +1142,13 @@ class EmojiDialog(QDialog):
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("이모지")
+        self.setWindowTitle(tr("이모지"))
         self.setMinimumSize(400, 350)
         layout = QVBoxLayout(self)
         
         # 검색
         self.search = QLineEdit()
-        self.search.setPlaceholderText("검색...")
+        self.search.setPlaceholderText(tr("검색..."))
         self.search.textChanged.connect(self.filter_emoji)
         layout.addWidget(self.search)
         
@@ -1145,14 +1166,14 @@ class EmojiDialog(QDialog):
                 btn.setFont(QFont("", 28))
                 btn.setStyleSheet("padding: 6px 4px;")
                 name = emoji_display_name(e)
-                tooltip = name if name else cat
+                tooltip = name if name else tr(cat)
                 btn.setToolTip(f"{e} {tooltip}")
                 btn.setProperty("emoji_name", name.lower())
                 btn.setProperty("emoji_category", cat.lower())
                 btn.clicked.connect(lambda _, em=e: self.select(em))
                 grid.addWidget(btn, i // 8, i % 8)
                 self.emoji_buttons.append(btn)
-            tabs.addTab(w, cat)
+            tabs.addTab(w, tr(cat))
         layout.addWidget(tabs)
 
     def filter_emoji(self, text):
@@ -1173,7 +1194,7 @@ class SnippetDialog(QDialog):
     def __init__(self, snippets, parent=None):
         super().__init__(parent)
         self.snippets = snippets
-        self.setWindowTitle("스니펫 관리")
+        self.setWindowTitle(tr("스니펫 관리"))
         self.setMinimumSize(500, 400)
         layout = QVBoxLayout(self)
         
@@ -1188,25 +1209,25 @@ class SnippetDialog(QDialog):
         # 편집 영역
         edit_layout = QVBoxLayout()
         
-        edit_layout.addWidget(QLabel("트리거:"))
+        edit_layout.addWidget(QLabel(tr("트리거:")))
         self.trigger_edit = QLineEdit()
         edit_layout.addWidget(self.trigger_edit)
         
-        edit_layout.addWidget(QLabel("내용:"))
+        edit_layout.addWidget(QLabel(tr("내용:")))
         self.content_edit = QTextEdit()
         self.content_edit.setFont(QFont("Consolas", 11))
         edit_layout.addWidget(self.content_edit)
         
         btn_layout = QHBoxLayout()
-        save_btn = QPushButton("저장")
+        save_btn = QPushButton(tr("저장"))
         save_btn.clicked.connect(self.save_snippet)
         btn_layout.addWidget(save_btn)
         
-        delete_btn = QPushButton("삭제")
+        delete_btn = QPushButton(tr("삭제"))
         delete_btn.clicked.connect(self.delete_snippet)
         btn_layout.addWidget(delete_btn)
         
-        new_btn = QPushButton("새로 만들기")
+        new_btn = QPushButton(tr("새로 만들기"))
         new_btn.clicked.connect(self.new_snippet)
         btn_layout.addWidget(new_btn)
         
@@ -1216,7 +1237,7 @@ class SnippetDialog(QDialog):
         layout.addLayout(h_layout)
         
         # 닫기
-        close_btn = QPushButton("닫기")
+        close_btn = QPushButton(tr("닫기"))
         close_btn.clicked.connect(self.accept)
         layout.addWidget(close_btn)
     
@@ -1256,13 +1277,13 @@ class FindReplaceDialog(QDialog):
     def __init__(self, editor, parent=None):
         super().__init__(parent)
         self.editor = editor
-        self.setWindowTitle("찾기/바꾸기")
+        self.setWindowTitle(tr("찾기/바꾸기"))
         self.setMinimumWidth(450)
         layout = QVBoxLayout(self)
         
         # 찾기
         find_layout = QHBoxLayout()
-        find_layout.addWidget(QLabel("찾기:"))
+        find_layout.addWidget(QLabel(tr("찾기:")))
         self.find_edit = QLineEdit()
         self.find_edit.returnPressed.connect(self.find_next)
         find_layout.addWidget(self.find_edit)
@@ -1270,37 +1291,37 @@ class FindReplaceDialog(QDialog):
         
         # 바꾸기
         replace_layout = QHBoxLayout()
-        replace_layout.addWidget(QLabel("바꾸기:"))
+        replace_layout.addWidget(QLabel(tr("바꾸기:")))
         self.replace_edit = QLineEdit()
         replace_layout.addWidget(self.replace_edit)
         layout.addLayout(replace_layout)
         
         # 옵션
         opt_layout = QHBoxLayout()
-        self.case_check = QCheckBox("대소문자 구분")
+        self.case_check = QCheckBox(tr("대소문자 구분"))
         opt_layout.addWidget(self.case_check)
-        self.whole_check = QCheckBox("전체 단어만")
+        self.whole_check = QCheckBox(tr("전체 단어만"))
         opt_layout.addWidget(self.whole_check)
-        self.regex_check = QCheckBox("정규식")
+        self.regex_check = QCheckBox(tr("정규식"))
         opt_layout.addWidget(self.regex_check)
         layout.addLayout(opt_layout)
         
         # 버튼
         btn_layout = QHBoxLayout()
         
-        find_btn = QPushButton("다음 찾기")
+        find_btn = QPushButton(tr("다음 찾기"))
         find_btn.clicked.connect(self.find_next)
         btn_layout.addWidget(find_btn)
         
-        find_prev_btn = QPushButton("이전 찾기")
+        find_prev_btn = QPushButton(tr("이전 찾기"))
         find_prev_btn.clicked.connect(self.find_prev)
         btn_layout.addWidget(find_prev_btn)
         
-        replace_btn = QPushButton("바꾸기")
+        replace_btn = QPushButton(tr("바꾸기"))
         replace_btn.clicked.connect(self.replace_one)
         btn_layout.addWidget(replace_btn)
         
-        replace_all_btn = QPushButton("모두 바꾸기")
+        replace_all_btn = QPushButton(tr("모두 바꾸기"))
         replace_all_btn.clicked.connect(self.replace_all)
         btn_layout.addWidget(replace_all_btn)
         
@@ -1339,7 +1360,7 @@ class FindReplaceDialog(QDialog):
             self.editor.setTextCursor(cursor)
             found = self.editor.find(text, flags)
         
-        self.result_label.setText("찾음" if found else "결과 없음")
+        self.result_label.setText(tr("찾음") if found else tr("결과 없음"))
     
     def replace_one(self):
         cursor = self.editor.textCursor()
@@ -1367,27 +1388,27 @@ class FindReplaceDialog(QDialog):
                 new_content = pattern.sub(self.replace_edit.text(), content)
         
         self.editor.setPlainText(new_content)
-        self.result_label.setText(f"{count}개 바꿈")
+        self.result_label.setText(tr("{count}개 바꿈", count=count))
 
 
 class StatsDialog(QDialog):
     def __init__(self, stats, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("문서 통계")
+        self.setWindowTitle(tr("문서 통계"))
         self.setMinimumWidth(350)
         layout = QVBoxLayout(self)
         
         # 기본 통계
-        basic_group = QGroupBox("기본 통계")
+        basic_group = QGroupBox(tr("기본 통계"))
         basic_layout = QGridLayout(basic_group)
         
         items = [
-            ("줄 수", stats['lines']),
-            ("단어 수", stats['words']),
-            ("문자 수 (공백 포함)", stats['chars']),
-            ("문자 수 (공백 제외)", stats['chars_no_space']),
-            ("문단 수", stats['paragraphs']),
-            ("예상 읽기 시간", f"{stats['read_time']}분"),
+            (tr("줄 수"), stats['lines']),
+            (tr("단어 수"), stats['words']),
+            (tr("문자 수 (공백 포함)"), stats['chars']),
+            (tr("문자 수 (공백 제외)"), stats['chars_no_space']),
+            (tr("문단 수"), stats['paragraphs']),
+            (tr("예상 읽기 시간"), tr("{minutes}분", minutes=stats['read_time'])),
         ]
         
         for i, (label, value) in enumerate(items):
@@ -1397,15 +1418,15 @@ class StatsDialog(QDialog):
         layout.addWidget(basic_group)
         
         # 마크다운 요소
-        md_group = QGroupBox("마크다운 요소")
+        md_group = QGroupBox(tr("마크다운 요소"))
         md_layout = QGridLayout(md_group)
         
         md_items = [
-            ("제목", stats['headers']),
-            ("링크", stats['links']),
-            ("이미지", stats['images']),
-            ("코드 블록", stats['code_blocks']),
-            ("Mermaid 다이어그램", stats['mermaid_blocks']),
+            (tr("제목"), stats['headers']),
+            (tr("링크"), stats['links']),
+            (tr("이미지"), stats['images']),
+            (tr("코드 블록"), stats['code_blocks']),
+            (tr("Mermaid 다이어그램"), stats['mermaid_blocks']),
         ]
         
         for i, (label, value) in enumerate(md_items):
@@ -1415,7 +1436,7 @@ class StatsDialog(QDialog):
         layout.addWidget(md_group)
         
         # 닫기
-        close_btn = QPushButton("닫기")
+        close_btn = QPushButton(tr("닫기"))
         close_btn.clicked.connect(self.accept)
         layout.addWidget(close_btn)
 
@@ -1458,7 +1479,7 @@ class MermaidViewer(QMainWindow):
             QShortcut(QKeySequence(keys), self, slot)
     
     def setup_ui(self):
-        self.setWindowTitle("Mermaid 다이어그램 뷰어")
+        self.setWindowTitle(tr("Mermaid 다이어그램 뷰어"))
         self.setMinimumSize(1000, 750)
         self.setStyleSheet(DARK_STYLE if self.dark_mode else LIGHT_STYLE)
         
@@ -1475,7 +1496,7 @@ class MermaidViewer(QMainWindow):
         tb_layout.setContentsMargins(15, 8, 15, 8)
         
         # 다이어그램 이동
-        self.prev_btn = QPushButton("이전")
+        self.prev_btn = QPushButton(tr("이전"))
         self.prev_btn.clicked.connect(self.prev_diagram)
         tb_layout.addWidget(self.prev_btn)
         
@@ -1484,7 +1505,7 @@ class MermaidViewer(QMainWindow):
         self.page_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         tb_layout.addWidget(self.page_label)
         
-        self.next_btn = QPushButton("다음")
+        self.next_btn = QPushButton(tr("다음"))
         self.next_btn.clicked.connect(self.next_diagram)
         tb_layout.addWidget(self.next_btn)
         
@@ -1516,13 +1537,13 @@ class MermaidViewer(QMainWindow):
         tb_layout.addSpacing(15)
         
         # 프리셋 버튼
-        fit_btn = QPushButton("📐 맞춤")
-        fit_btn.setToolTip("화면에 맞춤")
+        fit_btn = QPushButton(tr("📐 맞춤"))
+        fit_btn.setToolTip(tr("화면에 맞춤"))
         fit_btn.clicked.connect(self.fit_to_view)
         tb_layout.addWidget(fit_btn)
         
         actual_btn = QPushButton("1:1")
-        actual_btn.setToolTip("실제 크기")
+        actual_btn.setToolTip(tr("실제 크기"))
         actual_btn.clicked.connect(lambda: self.zoom_slider.setValue(100))
         tb_layout.addWidget(actual_btn)
         
@@ -1537,7 +1558,7 @@ class MermaidViewer(QMainWindow):
         tb_layout.addStretch()
         
         # 전체화면
-        self.fullscreen_btn = QPushButton("⛶ 전체 화면")
+        self.fullscreen_btn = QPushButton(tr("⛶ 전체 화면"))
         self.fullscreen_btn.clicked.connect(self.toggle_fullscreen)
         tb_layout.addWidget(self.fullscreen_btn)
         
@@ -1553,7 +1574,7 @@ class MermaidViewer(QMainWindow):
         tb_layout.addWidget(png_btn)
         
         png_2x_btn = QPushButton("🖼 PNG @2x")
-        png_2x_btn.setToolTip("고해상도 PNG")
+        png_2x_btn.setToolTip(tr("고해상도 PNG"))
         png_2x_btn.clicked.connect(lambda: self.export_png(scale=2))
         tb_layout.addWidget(png_2x_btn)
         
@@ -1889,21 +1910,21 @@ function exportPNG(scale) {{
     def toggle_fullscreen(self):
         if self.is_fullscreen:
             self.showNormal()
-            self.fullscreen_btn.setText("⛶ 전체 화면")
+            self.fullscreen_btn.setText(tr("⛶ 전체 화면"))
         else:
             self.showFullScreen()
-            self.fullscreen_btn.setText("⛶ 창 모드")
+            self.fullscreen_btn.setText(tr("⛶ 창 모드"))
         self.is_fullscreen = not self.is_fullscreen
     
     def export_svg(self):
-        path, _ = QFileDialog.getSaveFileName(self, "SVG 저장", "diagram.svg", "SVG (*.svg)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("SVG 저장"), "diagram.svg", "SVG (*.svg)")
         if path:
             self.pending_save_path = path
             self.web_view.page().runJavaScript("exportSVG()")
     
     def export_png(self, scale=1):
         suffix = "@2x" if scale == 2 else ""
-        path, _ = QFileDialog.getSaveFileName(self, "PNG 저장", f"diagram{suffix}.png", "PNG (*.png)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("PNG 저장"), f"diagram{suffix}.png", "PNG (*.png)")
         if path:
             self.pending_save_path = path
             self.web_view.page().runJavaScript(f"exportPNG({scale})")
@@ -1913,9 +1934,9 @@ function exportPNG(scale) {{
             try:
                 with open(self.pending_save_path, 'w', encoding='utf-8') as f:
                     f.write(data)
-                self.status_bar.showMessage(f"저장 완료: {self.pending_save_path}", 3000)
+                self.status_bar.showMessage(tr("저장 완료: {path}", path=self.pending_save_path), 3000)
             except Exception as e:
-                QMessageBox.critical(self, "오류", str(e))
+                QMessageBox.critical(self, tr("오류"), str(e))
         self.pending_save_path = None
     
     def save_png_data(self, data):
@@ -1925,9 +1946,9 @@ function exportPNG(scale) {{
                     data = data[22:]
                 with open(self.pending_save_path, 'wb') as f:
                     f.write(base64.b64decode(data))
-                self.status_bar.showMessage(f"저장 완료: {self.pending_save_path}", 3000)
+                self.status_bar.showMessage(tr("저장 완료: {path}", path=self.pending_save_path), 3000)
             except Exception as e:
-                QMessageBox.critical(self, "오류", str(e))
+                QMessageBox.critical(self, tr("오류"), str(e))
         self.pending_save_path = None
     
     def update_mermaid(self, code):
@@ -1962,7 +1983,7 @@ class OutlinePanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         
-        title = QLabel("📑 문서 개요")
+        title = QLabel(tr("📑 문서 개요"))
         title.setFont(QFont("", 13, QFont.Weight.Bold))
         layout.addWidget(title)
         
@@ -2013,24 +2034,27 @@ class ExamplePanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         
-        title = QLabel("📚 예제 템플릿")
+        title = QLabel(tr("📚 예제 템플릿"))
         title.setFont(QFont("", 13, QFont.Weight.Bold))
         layout.addWidget(title)
         
         self.list = QListWidget()
-        for name in EXAMPLE_TEMPLATES.keys():
-            self.list.addItem(QListWidgetItem(name))
+        # 표시는 번역명, 조회 키는 원문 — 언어가 바뀌어도 템플릿 매핑이 깨지지 않게
+        for key in EXAMPLE_TEMPLATES:
+            item = QListWidgetItem(tr(key))
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self.list.addItem(item)
         self.list.itemDoubleClicked.connect(self.insert)
         layout.addWidget(self.list)
         
-        btn = QPushButton("📝 에디터에 삽입")
+        btn = QPushButton(tr("📝 에디터에 삽입"))
         btn.clicked.connect(self.insert)
         layout.addWidget(btn)
     
     def insert(self):
         item = self.list.currentItem()
         if item:
-            self.template_selected.emit(EXAMPLE_TEMPLATES.get(item.text(), ""))
+            self.template_selected.emit(localized_template(item.data(Qt.ItemDataRole.UserRole)))
 
 
 class MermaidPanel(QWidget):
@@ -2041,17 +2065,19 @@ class MermaidPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         
-        title = QLabel("📊 Mermaid 다이어그램")
+        title = QLabel(tr("📊 Mermaid 다이어그램"))
         title.setFont(QFont("", 13, QFont.Weight.Bold))
         layout.addWidget(title)
         
-        info = QLabel(f"총 {len(MERMAID_EXAMPLES)}종 다이어그램 지원")
+        info = QLabel(tr("총 {count}종 다이어그램 지원", count=len(MERMAID_EXAMPLES)))
         info.setStyleSheet("color: #666; font-size: 11px;")
         layout.addWidget(info)
         
         self.list = QListWidget()
-        for name in MERMAID_EXAMPLES.keys():
-            self.list.addItem(QListWidgetItem(name))
+        for key in MERMAID_EXAMPLES:
+            item = QListWidgetItem(tr(key))
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self.list.addItem(item)
         self.list.itemDoubleClicked.connect(self.insert)
         self.list.currentItemChanged.connect(self.show_preview)
         layout.addWidget(self.list)
@@ -2063,13 +2089,13 @@ class MermaidPanel(QWidget):
         self.preview.setFont(QFont("Consolas", 9))
         layout.addWidget(self.preview)
         
-        btn = QPushButton("📝 에디터에 삽입")
+        btn = QPushButton(tr("📝 에디터에 삽입"))
         btn.clicked.connect(self.insert)
         layout.addWidget(btn)
     
     def show_preview(self, current, prev):
         if current:
-            code = MERMAID_EXAMPLES.get(current.text(), "")
+            code = localized_mermaid(current.data(Qt.ItemDataRole.UserRole))
             # 처음 몇 줄만 표시
             lines = code.split('\n')[:8]
             self.preview.setPlainText('\n'.join(lines) + '\n...')
@@ -2077,7 +2103,7 @@ class MermaidPanel(QWidget):
     def insert(self):
         item = self.list.currentItem()
         if item:
-            self.template_selected.emit(MERMAID_EXAMPLES.get(item.text(), ""))
+            self.template_selected.emit(localized_mermaid(item.data(Qt.ItemDataRole.UserRole)))
 
 
 class FileExplorerPanel(QWidget):
@@ -2092,7 +2118,7 @@ class FileExplorerPanel(QWidget):
         tool_layout = QHBoxLayout()
         tool_layout.setContentsMargins(5, 5, 5, 0)
         
-        self.path_label = QLabel("탐색기")
+        self.path_label = QLabel(tr("탐색기"))
         self.path_label.setStyleSheet("font-weight: bold; color: #666;")
         tool_layout.addWidget(self.path_label)
         
@@ -2107,7 +2133,7 @@ class FileExplorerPanel(QWidget):
         open_btn = QPushButton()
         open_btn.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_DirOpenIcon))
         open_btn.setFixedSize(30, 30)
-        open_btn.setToolTip("폴더 열기")
+        open_btn.setToolTip(tr("폴더 열기"))
         open_btn.setStyleSheet(btn_style)
         open_btn.clicked.connect(self.open_directory)
         tool_layout.addWidget(open_btn)
@@ -2115,7 +2141,7 @@ class FileExplorerPanel(QWidget):
         refresh_btn = QPushButton()
         refresh_btn.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_BrowserReload))
         refresh_btn.setFixedSize(30, 30)
-        refresh_btn.setToolTip("새로고침")
+        refresh_btn.setToolTip(tr("새로고침"))
         refresh_btn.setStyleSheet(btn_style)
         refresh_btn.clicked.connect(self.refresh)
         tool_layout.addWidget(refresh_btn)
@@ -2151,7 +2177,7 @@ class FileExplorerPanel(QWidget):
         layout.addWidget(self.tree)
 
     def open_directory(self):
-        dir_path = QFileDialog.getExistingDirectory(self, "폴더 열기", os.getcwd())
+        dir_path = QFileDialog.getExistingDirectory(self, tr("폴더 열기"), os.getcwd())
         if dir_path:
             self.set_root_path(dir_path)
 
@@ -2200,7 +2226,7 @@ class CheatSheetPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         
-        title = QLabel("📖 마크다운 가이드")
+        title = QLabel(tr("📖 마크다운 가이드"))
         title.setFont(QFont("", 13, QFont.Weight.Bold))
         layout.addWidget(title)
         
@@ -2210,19 +2236,19 @@ class CheatSheetPanel(QWidget):
         cl = QVBoxLayout(content)
         
         items = [
-            ("제목", "# H1  ## H2  ### H3"),
-            ("굵게", "**텍스트**"),
-            ("기울임", "*텍스트*"),
-            ("취소선", "~~텍스트~~"),
-            ("인라인 코드", "`코드`"),
-            ("코드 블록", "```언어\\n코드\\n```"),
-            ("링크", "[텍스트](URL)"),
-            ("이미지", "![설명](URL)"),
-            ("목록", "- 항목  또는  1. 항목"),
-            ("체크리스트", "- [ ] 할일  - [x] 완료"),
-            ("인용", "> 인용문"),
-            ("표", "| A | B |\\n|---|---|\\n| 1 | 2 |"),
-            ("수평선", "---"),
+            (tr("제목"), "# H1  ## H2  ### H3"),
+            (tr("굵게"), tr("**텍스트**")),
+            (tr("기울임"), tr("*텍스트*")),
+            (tr("취소선"), tr("~~텍스트~~")),
+            (tr("인라인 코드"), tr("`코드`")),
+            (tr("코드 블록"), tr("```언어\\n코드\\n```")),
+            (tr("링크"), tr("[텍스트](URL)")),
+            (tr("이미지"), tr("![설명](URL)")),
+            (tr("목록"), tr("- 항목  또는  1. 항목")),
+            (tr("체크리스트"), tr("- [ ] 할일  - [x] 완료")),
+            (tr("인용"), tr("> 인용문")),
+            (tr("표"), "| A | B |\\n|---|---|\\n| 1 | 2 |"),
+            (tr("수평선"), "---"),
             ("Mermaid", "```mermaid\\nflowchart TD\\n```"),
         ]
         
@@ -2248,13 +2274,15 @@ class MarkdownEditor(QMainWindow):
         self.current_file = None
         self.is_modified = False
         self.dark_mode = False
+        self.ui_language = ""  # 빈 값 = 시스템 로케일 따라감
         self.focus_mode = False
         self.custom_css_path = ""
         self.recent_files = []
         # 마지막으로 열었던 파일 경로 — 다음 실행 시 자동 복원용
         self.last_file = ""
         self.mermaid_viewer = None
-        self.snippets = DEFAULT_SNIPPETS.copy()
+        # 표 스니펫의 '헤더/내용' 같은 자리표시 문구만 현지화된다 (나머지는 카탈로그에 없어 원문 유지)
+        self.snippets = {k: tr(v) for k, v in DEFAULT_SNIPPETS.items()}
         self.word_goal = 0
         self.auto_save_timer = QTimer()
         self._preview_size = 500
@@ -2298,6 +2326,7 @@ class MarkdownEditor(QMainWindow):
                     self.word_goal = cfg.get('word_goal', 0)
                     self.custom_css_path = cfg.get('custom_css_path', "")
                     self.sync_scroll_enabled = cfg.get('sync_scroll', True)
+                    self.ui_language = cfg.get('language', "")
         except:
             pass
 
@@ -2311,6 +2340,7 @@ class MarkdownEditor(QMainWindow):
                     'word_goal': self.word_goal,
                     'custom_css_path': self.custom_css_path,
                     'sync_scroll': self.sync_scroll_enabled,
+                    'language': self.ui_language,
                 }, f)
         except:
             pass
@@ -2348,17 +2378,17 @@ class MarkdownEditor(QMainWindow):
         # 파일 탐색기 패널
         self.file_panel = FileExplorerPanel()
         self.file_panel.file_clicked.connect(self.open_file)
-        self.side_panel.addTab(self.file_panel, "📂 탐색기")
+        self.side_panel.addTab(self.file_panel, tr("📂 탐색기"))
         
         # 개요 패널
         self.outline_panel = OutlinePanel()
         self.outline_panel.heading_clicked.connect(self.goto_line)
-        self.side_panel.addTab(self.outline_panel, "📑 개요")
+        self.side_panel.addTab(self.outline_panel, tr("📑 개요"))
         
         # 예제 패널
         self.example_panel = ExamplePanel()
         self.example_panel.template_selected.connect(self.insert_template)
-        self.side_panel.addTab(self.example_panel, "📚 예제")
+        self.side_panel.addTab(self.example_panel, tr("📚 예제"))
         
         # Mermaid 패널
         self.mermaid_panel = MermaidPanel()
@@ -2367,7 +2397,7 @@ class MarkdownEditor(QMainWindow):
         
         # 가이드 패널
         self.cheatsheet = CheatSheetPanel()
-        self.side_panel.addTab(self.cheatsheet, "📖 가이드")
+        self.side_panel.addTab(self.cheatsheet, tr("📖 가이드"))
         
         main_layout.addWidget(self.side_panel)
         
@@ -2380,7 +2410,7 @@ class MarkdownEditor(QMainWindow):
         el.setContentsMargins(5, 5, 5, 5)
         
         self.editor = QPlainTextEdit()
-        self.editor.setPlaceholderText("마크다운을 입력하세요...\n\n💡 팁: Tab을 눌러 스니펫을 확장하세요")
+        self.editor.setPlaceholderText(tr("마크다운을 입력하세요...\n\n💡 팁: Tab을 눌러 스니펫을 확장하세요"))
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.editor.textChanged.connect(self.on_text_changed)
         self.editor.cursorPositionChanged.connect(self.update_cursor_pos)
@@ -2397,7 +2427,7 @@ class MarkdownEditor(QMainWindow):
         
         self.highlighter = MarkdownHighlighter(self.editor.document(), self.dark_mode)
         
-        self.completer = QCompleter(AUTOCOMPLETE_ITEMS)
+        self.completer = QCompleter([tr(item) for item in AUTOCOMPLETE_ITEMS])
         self.completer.setWidget(self.editor)
         self.completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         self.completer.activated.connect(self.insert_completion)
@@ -2438,16 +2468,16 @@ class MarkdownEditor(QMainWindow):
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
         
-        self.word_label = QLabel("단어: 0")
+        self.word_label = QLabel(tr("단어: 0"))
         self.status_bar.addPermanentWidget(self.word_label)
         
-        self.char_label = QLabel("문자: 0")
+        self.char_label = QLabel(tr("문자: 0"))
         self.status_bar.addPermanentWidget(self.char_label)
         
-        self.read_time_label = QLabel("읽기: ~1분")
+        self.read_time_label = QLabel(tr("읽기: ~1분"))
         self.status_bar.addPermanentWidget(self.read_time_label)
         
-        self.pos_label = QLabel("줄: 1, 열: 1")
+        self.pos_label = QLabel(tr("줄: 1, 열: 1"))
         self.status_bar.addPermanentWidget(self.pos_label)
     
     def eventFilter(self, obj, event):
@@ -2470,34 +2500,34 @@ class MarkdownEditor(QMainWindow):
         menubar = self.menuBar()
         
         # ===== 파일 =====
-        file_menu = menubar.addMenu("파일")
+        file_menu = menubar.addMenu(tr("파일"))
         
-        new_act = QAction("새 문서", self)
+        new_act = QAction(tr("새 문서"), self)
         new_act.setShortcut(QKeySequence.StandardKey.New)
         new_act.triggered.connect(self.new_file)
         file_menu.addAction(new_act)
         
-        open_act = QAction("열기...", self)
+        open_act = QAction(tr("열기..."), self)
         open_act.setShortcut(QKeySequence.StandardKey.Open)
         open_act.triggered.connect(self.open_file)
         file_menu.addAction(open_act)
 
-        refresh_act = QAction("새로고침", self)
+        refresh_act = QAction(tr("새로고침"), self)
         refresh_act.setShortcut(QKeySequence("F5"))
         refresh_act.triggered.connect(self.reload_file)
         file_menu.addAction(refresh_act)
         
-        self.recent_menu = file_menu.addMenu("최근 파일")
+        self.recent_menu = file_menu.addMenu(tr("최근 파일"))
         self.update_recent_menu()
         
         file_menu.addSeparator()
         
-        save_act = QAction("저장", self)
+        save_act = QAction(tr("저장"), self)
         save_act.setShortcut(QKeySequence.StandardKey.Save)
         save_act.triggered.connect(self.save_file)
         file_menu.addAction(save_act)
         
-        save_as = QAction("다른 이름으로 저장...", self)
+        save_as = QAction(tr("다른 이름으로 저장..."), self)
         save_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         save_as.triggered.connect(self.save_file_as)
         file_menu.addAction(save_as)
@@ -2505,120 +2535,126 @@ class MarkdownEditor(QMainWindow):
         file_menu.addSeparator()
         
         # 내보내기
-        export_menu = file_menu.addMenu("내보내기")
+        export_menu = file_menu.addMenu(tr("내보내기"))
         
         export_html = QAction("HTML", self)
         export_html.triggered.connect(self.export_html)
         export_menu.addAction(export_html)
         
-        export_pdf = QAction("PDF (인쇄)", self)
-        export_pdf.triggered.connect(self.print_preview)
+        export_pdf = QAction("PDF...", self)
+        export_pdf.setShortcut(QKeySequence("Ctrl+Shift+E"))
+        export_pdf.triggered.connect(self.export_pdf)
         export_menu.addAction(export_pdf)
+
+        print_act = QAction(tr("인쇄 미리보기..."), self)
+        print_act.setShortcut(QKeySequence.StandardKey.Print)
+        print_act.triggered.connect(self.print_preview)
+        export_menu.addAction(print_act)
         
         file_menu.addSeparator()
         
         # 백업
-        backup_act = QAction("백업 생성", self)
+        backup_act = QAction(tr("백업 생성"), self)
         backup_act.triggered.connect(self.create_backup)
         file_menu.addAction(backup_act)
         
         file_menu.addSeparator()
         
-        exit_act = QAction("종료", self)
+        exit_act = QAction(tr("종료"), self)
         exit_act.setShortcut(QKeySequence.StandardKey.Quit)
         exit_act.triggered.connect(self.close)
         file_menu.addAction(exit_act)
         
         # ===== 편집 =====
-        edit_menu = menubar.addMenu("편집")
+        edit_menu = menubar.addMenu(tr("편집"))
         
-        undo = QAction("실행 취소", self)
+        undo = QAction(tr("실행 취소"), self)
         undo.setShortcut(QKeySequence.StandardKey.Undo)
         undo.triggered.connect(self.editor.undo)
         edit_menu.addAction(undo)
         
-        redo = QAction("다시 실행", self)
+        redo = QAction(tr("다시 실행"), self)
         redo.setShortcut(QKeySequence.StandardKey.Redo)
         redo.triggered.connect(self.editor.redo)
         edit_menu.addAction(redo)
         
         edit_menu.addSeparator()
         
-        cut = QAction("잘라내기", self)
+        cut = QAction(tr("잘라내기"), self)
         cut.setShortcut(QKeySequence.StandardKey.Cut)
         cut.triggered.connect(self.editor.cut)
         edit_menu.addAction(cut)
         
-        copy = QAction("복사", self)
+        copy = QAction(tr("복사"), self)
         copy.setShortcut(QKeySequence.StandardKey.Copy)
         copy.triggered.connect(self.handle_copy)
         edit_menu.addAction(copy)
         
-        paste = QAction("붙여넣기", self)
+        paste = QAction(tr("붙여넣기"), self)
         paste.setShortcut(QKeySequence.StandardKey.Paste)
         paste.triggered.connect(self.handle_paste)
         edit_menu.addAction(paste)
         
         edit_menu.addSeparator()
         
-        find_act = QAction("찾기/바꾸기...", self)
+        find_act = QAction(tr("찾기/바꾸기..."), self)
         find_act.setShortcut(QKeySequence.StandardKey.Find)
         find_act.triggered.connect(self.show_find_dialog)
         edit_menu.addAction(find_act)
         
         edit_menu.addSeparator()
         
-        snippet_act = QAction("스니펫 관리...", self)
+        snippet_act = QAction(tr("스니펫 관리..."), self)
         snippet_act.triggered.connect(self.manage_snippets)
         edit_menu.addAction(snippet_act)
         
         # ===== 삽입 =====
-        insert_menu = menubar.addMenu("삽입")
+        insert_menu = menubar.addMenu(tr("삽입"))
         
-        insert_table = QAction("테이블", self)
+        insert_table = QAction(tr("테이블"), self)
         insert_table.triggered.connect(self.insert_table)
         insert_menu.addAction(insert_table)
         
-        insert_link = QAction("링크", self)
+        insert_link = QAction(tr("링크"), self)
         insert_link.setShortcut(QKeySequence("Ctrl+K"))
         insert_link.triggered.connect(self.insert_link)
         insert_menu.addAction(insert_link)
         
-        insert_image = QAction("이미지", self)
+        insert_image = QAction(tr("이미지"), self)
         insert_image.triggered.connect(self.insert_image)
         insert_menu.addAction(insert_image)
         
-        insert_emoji = QAction("이모지", self)
+        insert_emoji = QAction(tr("이모지"), self)
         insert_emoji.triggered.connect(self.insert_emoji)
         insert_menu.addAction(insert_emoji)
         
         insert_menu.addSeparator()
         
-        insert_toc = QAction("목차 (TOC)", self)
+        insert_toc = QAction(tr("목차 (TOC)"), self)
         insert_toc.triggered.connect(lambda: self.insert_text("[TOC]\n\n"))
         insert_menu.addAction(insert_toc)
         
-        insert_date = QAction("현재 날짜", self)
+        insert_date = QAction(tr("현재 날짜"), self)
         insert_date.triggered.connect(lambda: self.insert_text(datetime.now().strftime("%Y-%m-%d")))
         insert_menu.addAction(insert_date)
         
-        insert_time = QAction("현재 시간", self)
+        insert_time = QAction(tr("현재 시간"), self)
         insert_time.triggered.connect(lambda: self.insert_text(datetime.now().strftime("%H:%M")))
         insert_menu.addAction(insert_time)
         
         insert_menu.addSeparator()
         
         # Mermaid 서브메뉴
-        mermaid_menu = insert_menu.addMenu("Mermaid 다이어그램")
-        for name, code in list(MERMAID_EXAMPLES.items()):
-            act = QAction(name, self)
-            act.triggered.connect(lambda _, c=code: self.insert_at_cursor(c))
+        mermaid_menu = insert_menu.addMenu(tr("Mermaid 다이어그램"))
+        for key in MERMAID_EXAMPLES:
+            act = QAction(tr(key), self)
+            act.triggered.connect(lambda _, k=key: self.insert_at_cursor(localized_mermaid(k)))
             mermaid_menu.addAction(act)
         
         # ===== Mermaid =====
         mermaid_main = menubar.addMenu("Mermaid")
         
-        open_viewer = QAction("🔍 뷰어 열기", self)
+        open_viewer = QAction(tr("🔍 뷰어 열기"), self)
         open_viewer.setShortcut(QKeySequence("Ctrl+M"))
         open_viewer.triggered.connect(self.open_mermaid_viewer)
         mermaid_main.addAction(open_viewer)
@@ -2629,26 +2665,26 @@ class MarkdownEditor(QMainWindow):
         for name in ["플로우차트 (Flowchart)", "시퀀스 다이어그램", "클래스 다이어그램", 
                      "간트 차트", "파이 차트", "마인드맵"]:
             if name in MERMAID_EXAMPLES:
-                act = QAction(f"삽입: {name}", self)
-                act.triggered.connect(lambda _, n=name: self.insert_at_cursor(MERMAID_EXAMPLES[n]))
+                act = QAction(tr("삽입: {name}", name=tr(name)), self)
+                act.triggered.connect(lambda _, n=name: self.insert_at_cursor(localized_mermaid(n)))
                 mermaid_main.addAction(act)
         
         # ===== 보기 =====
-        view_menu = menubar.addMenu("보기")
+        view_menu = menubar.addMenu(tr("보기"))
         
-        self.preview_act = QAction("미리보기", self)
+        self.preview_act = QAction(tr("미리보기"), self)
         self.preview_act.setCheckable(True)
         self.preview_act.setChecked(True)
         self.preview_act.triggered.connect(self.toggle_preview)
         view_menu.addAction(self.preview_act)
         
-        self.sidebar_act = QAction("사이드바", self)
+        self.sidebar_act = QAction(tr("사이드바"), self)
         self.sidebar_act.setCheckable(True)
         self.sidebar_act.setChecked(True)
         self.sidebar_act.triggered.connect(self.toggle_sidebar)
         view_menu.addAction(self.sidebar_act)
 
-        self.sync_scroll_act = QAction("동기 스크롤", self)
+        self.sync_scroll_act = QAction(tr("동기 스크롤"), self)
         self.sync_scroll_act.setCheckable(True)
         self.sync_scroll_act.setChecked(self.sync_scroll_enabled)
         self.sync_scroll_act.triggered.connect(lambda v: self.toggle_sync_scroll(v))
@@ -2656,7 +2692,7 @@ class MarkdownEditor(QMainWindow):
 
         view_menu.addSeparator()
         
-        self.focus_act = QAction("🎯 포커스 모드", self)
+        self.focus_act = QAction(tr("🎯 포커스 모드"), self)
         self.focus_act.setShortcut(QKeySequence("F11"))
         self.focus_act.setCheckable(True)
         self.focus_act.triggered.connect(self.toggle_focus_mode)
@@ -2664,7 +2700,7 @@ class MarkdownEditor(QMainWindow):
         
         view_menu.addSeparator()
         
-        self.dark_act = QAction("다크 모드", self)
+        self.dark_act = QAction(tr("다크 모드"), self)
         self.dark_act.setCheckable(True)
         self.dark_act.setChecked(self.dark_mode)
         self.dark_act.triggered.connect(self.toggle_dark_mode)
@@ -2672,75 +2708,94 @@ class MarkdownEditor(QMainWindow):
         
         view_menu.addSeparator()
         
-        css_act = QAction("커스텀 CSS 설정...", self)
+        lang_menu = view_menu.addMenu(tr("🌐 언어"))
+        lang_group = QActionGroup(self)
+        lang_group.setExclusive(True)
+        for code, label in SUPPORTED_LANGUAGES.items():
+            act = QAction(label, self)
+            act.setCheckable(True)
+            act.setChecked(code == current_language())
+            act.triggered.connect(lambda _, c=code: self.change_language(c))
+            lang_group.addAction(act)
+            lang_menu.addAction(act)
+
+        view_menu.addSeparator()
+
+        css_act = QAction(tr("커스텀 CSS 설정..."), self)
         css_act.triggered.connect(self.set_custom_css)
         view_menu.addAction(css_act)
         
-        stats_act = QAction("📊 문서 통계", self)
+        stats_act = QAction(tr("📊 문서 통계"), self)
         stats_act.triggered.connect(self.show_stats)
         view_menu.addAction(stats_act)
         
         # ===== 도구 =====
-        tools_menu = menubar.addMenu("도구")
+        tools_menu = menubar.addMenu(tr("도구"))
         
-        goal_act = QAction("🎯 단어 목표 설정...", self)
+        goal_act = QAction(tr("🎯 단어 목표 설정..."), self)
         goal_act.triggered.connect(self.set_word_goal)
         tools_menu.addAction(goal_act)
         
         tools_menu.addSeparator()
         
-        format_table = QAction("표 정렬", self)
+        format_table = QAction(tr("표 정렬"), self)
         format_table.triggered.connect(self.format_tables)
         tools_menu.addAction(format_table)
         
-        sort_lines = QAction("줄 정렬", self)
+        sort_lines = QAction(tr("줄 정렬"), self)
         sort_lines.triggered.connect(self.sort_selected_lines)
         tools_menu.addAction(sort_lines)
         
-        remove_empty = QAction("빈 줄 제거", self)
+        remove_empty = QAction(tr("빈 줄 제거"), self)
         remove_empty.triggered.connect(self.remove_empty_lines)
         tools_menu.addAction(remove_empty)
         
         # ===== 도움말 =====
-        help_menu = menubar.addMenu("도움말")
+        help_menu = menubar.addMenu(tr("도움말"))
         
-        about = QAction("정보", self)
+        about = QAction(tr("정보"), self)
         about.triggered.connect(self.show_about)
         help_menu.addAction(about)
         
-        shortcuts = QAction("단축키", self)
+        shortcuts = QAction(tr("단축키"), self)
         shortcuts.triggered.connect(self.show_shortcuts)
         help_menu.addAction(shortcuts)
+
+        help_menu.addSeparator()
+
+        rate_act = QAction(tr("⭐ 스토어에서 평가하기"), self)
+        rate_act.triggered.connect(self.open_store_review)
+        help_menu.addAction(rate_act)
     
     def setup_toolbar(self):
-        toolbar = QToolBar("서식")
+        toolbar = QToolBar(tr("서식"))
         toolbar.setMovable(False)
         toolbar.setIconSize(QSize(20, 20))
         self.addToolBar(toolbar)
         
         buttons = [
-            ("H1", lambda: self.insert_at_line_start("# "), "제목 1"),
-            ("H2", lambda: self.insert_at_line_start("## "), "제목 2"),
-            ("H3", lambda: self.insert_at_line_start("### "), "제목 3"),
+            ("H1", lambda: self.insert_at_line_start("# "), tr("제목 1")),
+            ("H2", lambda: self.insert_at_line_start("## "), tr("제목 2")),
+            ("H3", lambda: self.insert_at_line_start("### "), tr("제목 3")),
             ("|", None, None),
-            ("B", lambda: self.wrap_selection("**"), "굵게"),
-            ("I", lambda: self.wrap_selection("*"), "기울임"),
-            ("S", lambda: self.wrap_selection("~~"), "취소선"),
-            ("C", lambda: self.wrap_selection("`"), "코드"),
+            ("B", lambda: self.wrap_selection("**"), tr("굵게")),
+            ("I", lambda: self.wrap_selection("*"), tr("기울임")),
+            ("S", lambda: self.wrap_selection("~~"), tr("취소선")),
+            ("C", lambda: self.wrap_selection("`"), tr("코드")),
             ("|", None, None),
-            ("•", lambda: self.insert_at_line_start("- "), "목록"),
-            ("1.", lambda: self.insert_at_line_start("1. "), "번호 목록"),
-            ("☐", lambda: self.insert_at_line_start("- [ ] "), "체크"),
-            ("☑", lambda: self.insert_at_line_start("- [x] "), "완료"),
+            ("•", lambda: self.insert_at_line_start("- "), tr("목록")),
+            ("1.", lambda: self.insert_at_line_start("1. "), tr("번호 목록")),
+            ("☐", lambda: self.insert_at_line_start("- [ ] "), tr("체크")),
+            ("☑", lambda: self.insert_at_line_start("- [x] "), tr("완료")),
             ("|", None, None),
-            ("🔗", self.insert_link, "링크"),
-            ("🖼", self.insert_image, "이미지"),
-            ("📊", self.insert_table, "테이블"),
-            ("😀", self.insert_emoji, "이모지"),
+            ("🔗", self.insert_link, tr("링크")),
+            ("🖼", self.insert_image, tr("이미지")),
+            ("📊", self.insert_table, tr("테이블")),
+            ("😀", self.insert_emoji, tr("이모지")),
             ("|", None, None),
-            ("📈", self.open_mermaid_viewer, "Mermaid 뷰어"),
-            ("🎯", self.toggle_focus_mode, "포커스 모드"),
-            ("🔄", self.reload_file, "새로고침"),
+            ("📈", self.open_mermaid_viewer, tr("Mermaid 뷰어")),
+            ("🎯", self.toggle_focus_mode, tr("포커스 모드")),
+            ("🔄", self.reload_file, tr("새로고침")),
         ]
         
         for text, action, tooltip in buttons:
@@ -2809,16 +2864,17 @@ class MarkdownEditor(QMainWindow):
         text = self.editor.toPlainText()
         stats = DocumentStats.calculate(text)
         
-        self.word_label.setText(f"단어: {stats['words']}")
-        self.char_label.setText(f"문자: {stats['chars']}")
-        self.read_time_label.setText(f"읽기: ~{stats['read_time']}분")
+        self.word_label.setText(tr("단어: {count}", count=stats['words']))
+        self.char_label.setText(tr("문자: {count}", count=stats['chars']))
+        self.read_time_label.setText(tr("읽기: ~{minutes}분", minutes=stats['read_time']))
         
         # 워드 목표
         if self.word_goal > 0:
             self.goal_progress.show()
             progress = min(100, int(stats['words'] / self.word_goal * 100))
             self.goal_progress.setValue(progress)
-            self.goal_progress.setToolTip(f"{stats['words']}/{self.word_goal} 단어 ({progress}%)")
+            self.goal_progress.setToolTip(
+                tr("{words}/{goal} 단어 ({progress}%)", words=stats['words'], goal=self.word_goal, progress=progress))
         else:
             self.goal_progress.hide()
     
@@ -2839,13 +2895,14 @@ class MarkdownEditor(QMainWindow):
 
     def toggle_sync_scroll(self, enabled=None):
         self.sync_scroll_enabled = (not self.sync_scroll_enabled) if enabled is None else bool(enabled)
-        msg = "동기 스크롤 켜짐" if self.sync_scroll_enabled else "동기 스크롤 꺼짐"
+        msg = tr("동기 스크롤 켜짐") if self.sync_scroll_enabled else tr("동기 스크롤 꺼짐")
         self.status_bar.showMessage(msg, 2000)
         self.save_settings()
 
     def update_cursor_pos(self):
         cursor = self.editor.textCursor()
-        self.pos_label.setText(f"줄: {cursor.blockNumber()+1}, 열: {cursor.columnNumber()+1}")
+        self.pos_label.setText(
+            tr("줄: {line}, 열: {column}", line=cursor.blockNumber() + 1, column=cursor.columnNumber() + 1))
     
     def _is_preview_focused(self):
         focused = QApplication.focusWidget()
@@ -2861,7 +2918,7 @@ class MarkdownEditor(QMainWindow):
 
     def handle_paste(self):
         if self.focus_mode:
-            self.status_bar.showMessage("포커스 모드에서는 붙여넣기를 사용할 수 없습니다.", 2000)
+            self.status_bar.showMessage(tr("포커스 모드에서는 붙여넣기를 사용할 수 없습니다."), 2000)
             return
         if self._is_preview_focused():
             self.editor.setFocus()
@@ -2995,8 +3052,8 @@ function wrapMermaidBlocks() {{
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'mermaid-fullview-btn';
-        btn.textContent = '⛶ 전체보기';
-        btn.title = '전체 화면 뷰어로 열기';
+        btn.textContent = {json.dumps(tr('⛶ 전체보기'))};
+        btn.title = {json.dumps(tr('전체 화면 뷰어로 열기'))};
         btn.addEventListener('click', () => {{
             const i = parseInt(wrap.dataset.idx || '0', 10);
             if (bridge && typeof bridge.openMermaid === 'function') {{
@@ -3072,6 +3129,15 @@ hr {{ border: none; border-top: 1px solid {code_bg}; margin: 2em 0; }}
     background: {"#4a4a4a" if self.dark_mode else "#f0f3f6"};
 }}
 input[type="checkbox"] {{ margin-right: 8px; }}
+@media print {{
+    body {{ background: #ffffff !important; color: #222222 !important; max-width: none; }}
+    pre, code, blockquote, th, tr:nth-child(even) {{ background: #f5f5f5 !important; color: #222222 !important; }}
+    pre code {{ background: none !important; }}
+    h1, h2, hr, th, td {{ border-color: #dddddd !important; }}
+    a {{ color: #0366d6 !important; }}
+    /* 머메이드 SVG 는 렌더 시점 테마로 색이 박혀 있어 CSS 로 못 바꾼다 — 다크 모드 PDF 는 다이어그램만 어두운 색 유지 */
+    .code-copy-btn, .mermaid-fullview-btn {{ display: none !important; }}
+}}
 {custom_css}
 </style></head><body>
 {html_content}
@@ -3106,7 +3172,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
         
         if self.recent_files:
             self.recent_menu.addSeparator()
-            clear = QAction("목록 지우기", self)
+            clear = QAction(tr("목록 지우기"), self)
             clear.triggered.connect(lambda: setattr(self, 'recent_files', []) or self.update_recent_menu())
             self.recent_menu.addAction(clear)
     
@@ -3141,8 +3207,8 @@ mermaid.run({{ querySelector: '.mermaid' }});
             return
         
         if not path:
-            path, _ = QFileDialog.getOpenFileName(self, "열기", "", 
-                "마크다운 (*.md *.markdown *.txt);;모든 파일 (*)")
+            path, _ = QFileDialog.getOpenFileName(self, tr("열기"), "", 
+                tr("마크다운 (*.md *.markdown *.txt);;모든 파일 (*)"))
         
         if path:
             self._suspend_file_check = True
@@ -3158,7 +3224,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
                 # 왼쪽 탐색기를 이 파일이 있는 폴더로 이동시키고 파일을 선택 표시
                 self.file_panel.reveal_path(path)
             except Exception as e:
-                QMessageBox.critical(self, "오류", str(e))
+                QMessageBox.critical(self, tr("오류"), str(e))
             finally:
                 self._suspend_file_check = False
     
@@ -3169,7 +3235,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self.save_file_as()
     
     def save_file_as(self):
-        path, _ = QFileDialog.getSaveFileName(self, "저장", "", "마크다운 (*.md);;텍스트 (*.txt)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("저장"), "", tr("마크다운 (*.md);;텍스트 (*.txt)"))
         if path:
             self._save(path)
     
@@ -3183,10 +3249,10 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self._disk_state = self._get_disk_state(path)
             self.update_title()
             self.add_to_recent(path)
-            self.status_bar.showMessage(f"저장됨: {path}", 3000)
+            self.status_bar.showMessage(tr("저장됨: {path}", path=path), 3000)
             self._clear_draft()
         except Exception as e:
-            QMessageBox.critical(self, "오류", str(e))
+            QMessageBox.critical(self, tr("오류"), str(e))
         finally:
             self._suspend_file_check = False
     
@@ -3234,12 +3300,12 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self._clear_draft()
             return
         saved_at = draft.get("saved_at", "?")
-        target = draft.get("current_file") or "(제목 없음)"
+        target = draft.get("current_file") or tr("(제목 없음)")
         reply = QMessageBox.question(
             self,
-            "드래프트 복구",
-            f"이전 종료 시점의 미저장 작업이 있습니다.\n\n"
-            f"파일: {target}\n저장 시각: {saved_at}\n\n복구하시겠습니까?",
+            tr("드래프트 복구"),
+            tr("이전 종료 시점의 미저장 작업이 있습니다.\n\n파일: {target}\n저장 시각: {saved_at}\n\n복구하시겠습니까?",
+               target=target, saved_at=saved_at),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if reply == QMessageBox.StandardButton.Yes:
@@ -3247,7 +3313,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self.current_file = draft.get("current_file")
             self.is_modified = True
             self.update_title()
-            self.status_bar.showMessage("드래프트를 복구했습니다", 4000)
+            self.status_bar.showMessage(tr("드래프트를 복구했습니다"), 4000)
         else:
             self._clear_draft()
 
@@ -3268,7 +3334,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
 
     def check_save(self):
         if self.is_modified:
-            reply = QMessageBox.question(self, "저장", "변경사항을 저장하시겠습니까?",
+            reply = QMessageBox.question(self, tr("저장"), tr("변경사항을 저장하시겠습니까?"),
                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)
             if reply == QMessageBox.StandardButton.Save:
                 self.save_file()
@@ -3302,14 +3368,14 @@ mermaid.run({{ querySelector: '.mermaid' }});
         try:
             msg = QMessageBox(self)
             msg.setIcon(QMessageBox.Icon.Warning)
-            msg.setWindowTitle("외부 변경 감지")
-            msg.setText("현재 파일이 외부에서 변경되었습니다.")
+            msg.setWindowTitle(tr("외부 변경 감지"))
+            msg.setText(tr("현재 파일이 외부에서 변경되었습니다."))
             if self.is_modified:
-                msg.setInformativeText("새로고침하면 현재 편집 내용이 사라집니다. 다시 읽어올까요?")
+                msg.setInformativeText(tr("새로고침하면 현재 편집 내용이 사라집니다. 다시 읽어올까요?"))
             else:
-                msg.setInformativeText("다시 읽어올까요?")
-            reload_btn = msg.addButton("새로고침", QMessageBox.ButtonRole.AcceptRole)
-            keep_btn = msg.addButton("이대로 유지", QMessageBox.ButtonRole.RejectRole)
+                msg.setInformativeText(tr("다시 읽어올까요?"))
+            reload_btn = msg.addButton(tr("새로고침"), QMessageBox.ButtonRole.AcceptRole)
+            keep_btn = msg.addButton(tr("이대로 유지"), QMessageBox.ButtonRole.RejectRole)
             msg.setDefaultButton(reload_btn)
             msg.exec()
 
@@ -3317,19 +3383,19 @@ mermaid.run({{ querySelector: '.mermaid' }});
                 self.reload_file(force=True)
             else:
                 self._disk_state = disk_state
-                self.status_bar.showMessage("외부 변경을 무시하고 현재 내용을 유지합니다.", 3000)
+                self.status_bar.showMessage(tr("외부 변경을 무시하고 현재 내용을 유지합니다."), 3000)
         finally:
             self._external_prompt_active = False
 
     def reload_file(self, force=False):
         if not self.current_file:
-            self.status_bar.showMessage("열려있는 파일이 없습니다.", 2000)
+            self.status_bar.showMessage(tr("열려있는 파일이 없습니다."), 2000)
             return
         if not force and self.is_modified:
             reply = QMessageBox.question(
                 self,
-                "새로고침",
-                "현재 내용을 버리고 파일을 다시 불러올까요?",
+                tr("새로고침"),
+                tr("현재 내용을 버리고 파일을 다시 불러올까요?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
             if reply != QMessageBox.StandardButton.Yes:
@@ -3342,9 +3408,9 @@ mermaid.run({{ querySelector: '.mermaid' }});
             self.is_modified = False
             self._disk_state = self._get_disk_state(self.current_file)
             self.update_title()
-            self.status_bar.showMessage("새로고침 완료", 2000)
+            self.status_bar.showMessage(tr("새로고침 완료"), 2000)
         except Exception as e:
-            QMessageBox.critical(self, "오류", str(e))
+            QMessageBox.critical(self, tr("오류"), str(e))
         finally:
             self._suspend_file_check = False
     
@@ -3359,10 +3425,51 @@ mermaid.run({{ querySelector: '.mermaid' }});
         with open(backup_path, 'w', encoding='utf-8') as f:
             f.write(self.editor.toPlainText())
         
-        self.status_bar.showMessage(f"백업 생성: {backup_path}", 3000)
+        self.status_bar.showMessage(tr("백업 생성: {path}", path=backup_path), 3000)
     
+    def _export_start_path(self, extension):
+        # 문서와 같은 폴더·같은 이름을 기본값으로 — 매번 경로를 다시 찾지 않게
+        name = default_export_name(self.current_file, extension)
+        if self.current_file:
+            return os.path.join(os.path.dirname(self.current_file), name)
+        return name
+
+    def export_pdf(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr("PDF 내보내기"), self._export_start_path("pdf"), "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        page = self.preview.page()
+
+        def on_finished(file_path, success):
+            page.pdfPrintingFinished.disconnect(on_finished)
+            if success:
+                self.status_bar.showMessage(tr("내보냄: {path}", path=file_path), 3000)
+            else:
+                QMessageBox.warning(self, tr("PDF 내보내기"), tr("PDF 를 저장하지 못했습니다:\n{path}", path=file_path))
+
+        # 미리보기에 렌더된 결과(머메이드·수식 포함)를 그대로 PDF 로 떨군다
+        page.pdfPrintingFinished.connect(on_finished)
+        page.printToPdf(path)
+
+    def open_store_review(self):
+        QDesktopServices.openUrl(QUrl(store_review_url(is_msix_packaged())))
+
+    def change_language(self, code):
+        if code == current_language():
+            return
+        self.ui_language = code
+        self.save_settings()
+        # 재시작 전이라 화면은 아직 이전 언어 — 안내만큼은 사용자가 고른 언어로 보여준다
+        QMessageBox.information(
+            self, tr_for(code, "🌐 언어"),
+            tr_for(code, "언어 설정이 저장되었습니다. 앱을 다시 시작하면 적용됩니다."))
+
     def export_html(self):
-        path, _ = QFileDialog.getSaveFileName(self, "HTML 내보내기", "", "HTML (*.html)")
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr("HTML 내보내기"), self._export_start_path("html"), "HTML (*.html)")
         if path:
             self.preview.page().toHtml(lambda html: self._write_file(path, self._portable_html(html)))
 
@@ -3380,7 +3487,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
     def _write_file(self, path, content):
         with open(path, 'w', encoding='utf-8') as f:
             f.write(content)
-        self.status_bar.showMessage(f"내보냄: {path}", 3000)
+        self.status_bar.showMessage(tr("내보냄: {path}", path=path), 3000)
     
     def print_preview(self):
         try:
@@ -3390,7 +3497,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
             dialog.paintRequested.connect(lambda p: self.preview.page().print(p, lambda ok: None))
             dialog.exec()
         except ImportError:
-            QMessageBox.warning(self, "알림", "인쇄 기능을 사용하려면 PyQt6-PrintSupport가 필요합니다.")
+            QMessageBox.warning(self, tr("알림"), tr("인쇄 기능을 사용하려면 PyQt6-PrintSupport가 필요합니다."))
     
     # ===== 편집 =====
     def insert_text(self, text):
@@ -3464,15 +3571,15 @@ mermaid.run({{ querySelector: '.mermaid' }});
     
     # ===== 도구 =====
     def set_custom_css(self):
-        path, _ = QFileDialog.getOpenFileName(self, "커스텀 CSS 선택", "", "CSS (*.css)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("커스텀 CSS 선택"), "", "CSS (*.css)")
         if path:
             self.custom_css_path = path
             self.save_settings()
             self.update_preview()
-            self.status_bar.showMessage(f"CSS 적용됨: {path}", 3000)
+            self.status_bar.showMessage(tr("CSS 적용됨: {path}", path=path), 3000)
 
     def set_word_goal(self):
-        goal, ok = QInputDialog.getInt(self, "단어 목표", "목표 단어 수 (0=비활성화):", 
+        goal, ok = QInputDialog.getInt(self, tr("단어 목표"), tr("목표 단어 수 (0=비활성화):"), 
                                         self.word_goal, 0, 100000, 100)
         if ok:
             self.word_goal = goal
@@ -3484,7 +3591,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
         # 간단한 테이블 정렬 (실제로는 더 복잡한 로직 필요)
         lines = text.split('\n')
         # 구현 생략...
-        self.status_bar.showMessage("표 정렬 완료", 2000)
+        self.status_bar.showMessage(tr("표 정렬 완료"), 2000)
     
     def sort_selected_lines(self):
         cursor = self.editor.textCursor()
@@ -3522,9 +3629,9 @@ mermaid.run({{ querySelector: '.mermaid' }});
         if hit is not None:
             idx, code, _span = hit
             menu.addSeparator()
-            open_act = menu.addAction(f"🔍 Mermaid 뷰어로 열기 (#{idx + 1})")
+            open_act = menu.addAction(tr("🔍 Mermaid 뷰어로 열기 (#{number})", number=idx + 1))
             open_act.triggered.connect(lambda _=False, i=idx: self.open_mermaid_viewer_at(i))
-            copy_act = menu.addAction("📋 차트 코드 복사")
+            copy_act = menu.addAction(tr("📋 차트 코드 복사"))
             copy_act.triggered.connect(lambda _=False, c=code: QApplication.clipboard().setText(c))
         menu.exec(self.editor.mapToGlobal(pos))
 
@@ -3652,26 +3759,27 @@ mermaid.run({{ querySelector: '.mermaid' }});
     def show_about(self):
         QMessageBox.about(self, "Nebula Note",
             f"<h2>Nebula Note v{APP_VERSION}</h2>"
-            f"<p>프로페셔널 마크다운 에디터</p>"
+            f"<p>{tr('프로페셔널 마크다운 에디터')}</p>"
             f"<hr>"
-            f"<p><b>주요 기능:</b></p>"
+            f"<p><b>{tr('주요 기능:')}</b></p>"
             f"<ul>"
-            f"<li>실시간 미리보기</li>"
-            f"<li>Mermaid 다이어그램 {len(MERMAID_EXAMPLES)}종 지원</li>"
-            f"<li>포커스 모드</li>"
-            f"<li>문서 개요 & 통계</li>"
-            f"<li>스니펫 관리</li>"
-            f"<li>다크 모드</li>"
+            f"<li>{tr('실시간 미리보기')}</li>"
+            f"<li>{tr('Mermaid 다이어그램 {count}종 지원', count=len(MERMAID_EXAMPLES))}</li>"
+            f"<li>{tr('PDF · HTML 내보내기')}</li>"
+            f"<li>{tr('포커스 모드')}</li>"
+            f"<li>{tr('문서 개요 & 통계')}</li>"
+            f"<li>{tr('스니펫 관리')}</li>"
+            f"<li>{tr('다크 모드')}</li>"
             f"</ul>"
             f"<hr>"
-            f"<p><b>번들 라이브러리</b> (오프라인 동작 보장):</p>"
+            f"<p><b>{tr('번들 라이브러리')}</b> {tr('(오프라인 동작 보장):')}</p>"
             f"<ul>"
             f"<li>Mermaid {MERMAID_VERSION}</li>"
             f"<li>MathJax {MATHJAX_VERSION} (tex-svg-full)</li>"
             f"</ul>")
     
     def show_shortcuts(self):
-        QMessageBox.information(self, "단축키", """
+        QMessageBox.information(self, tr("단축키"), tr("""
 <h3>에디터</h3>
 <table>
 <tr><td><b>Ctrl+N</b></td><td>새 문서</td></tr>
@@ -3701,7 +3809,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
 <tr><td><b>F11</b></td><td>전체 화면</td></tr>
 <tr><td><b>Esc</b></td><td>닫기</td></tr>
 </table>
-""")
+"""))
     
     def closeEvent(self, event):
         if not self.check_save():
@@ -3760,15 +3868,14 @@ mermaid.run({{ querySelector: '.mermaid' }});
         else:
             QMessageBox.information(
                 self,
-                "이미지 삽입",
-                "이미지 자동 저장은 현재 문서가 저장된 위치를 기준으로 동작합니다.\n"
-                "먼저 문서를 저장한 뒤 다시 끌어다 놓아주세요.",
+                tr("이미지 삽입"),
+                tr("이미지 자동 저장은 현재 문서가 저장된 위치를 기준으로 동작합니다.\n먼저 문서를 저장한 뒤 다시 끌어다 놓아주세요."),
             )
             return
         try:
             os.makedirs(assets_dir, exist_ok=True)
         except Exception as e:
-            QMessageBox.critical(self, "오류", f"assets 폴더 생성 실패: {e}")
+            QMessageBox.critical(self, tr("오류"), tr("assets 폴더 생성 실패: {error}", error=e))
             return
 
         import shutil
@@ -3787,7 +3894,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
                 if not os.path.exists(dst):
                     shutil.copy2(src, dst)
             except Exception as e:
-                QMessageBox.critical(self, "오류", f"이미지 복사 실패: {e}")
+                QMessageBox.critical(self, tr("오류"), tr("이미지 복사 실패: {error}", error=e))
                 continue
             rel = os.path.relpath(dst, os.path.dirname(self.current_file)).replace(os.sep, "/")
             alt = os.path.splitext(os.path.basename(dst))[0]
@@ -3795,7 +3902,7 @@ mermaid.run({{ querySelector: '.mermaid' }});
 
         if inserted:
             cursor.insertText("\n".join(inserted) + "\n")
-            self.status_bar.showMessage(f"이미지 {len(inserted)}개 삽입", 3000)
+            self.status_bar.showMessage(tr("이미지 {count}개 삽입", count=len(inserted)), 3000)
 
     @staticmethod
     def _same_file(a, b):
@@ -3826,6 +3933,31 @@ def is_msix_packaged():
     except (AttributeError, OSError):
         return False
 
+def load_saved_language():
+    try:
+        with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f).get('language', "")
+    except (OSError, ValueError):
+        return ""
+
+
+# Qt 번역 파일명은 지역 코드까지 붙는 경우가 있다 (qtbase_zh_CN.qm)
+QT_TRANSLATION_SUFFIX = {"ko": "ko", "ja": "ja", "zh": "zh_CN"}
+
+
+def install_qt_translator(app, lang):
+    """QMessageBox 의 예/아니오 같은 Qt 표준 버튼 문구를 앱 언어에 맞춘다."""
+    suffix = QT_TRANSLATION_SUFFIX.get(lang)
+    if not suffix:
+        return None
+    translator = QTranslator(app)
+    path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    if translator.load(f"qtbase_{suffix}", path):
+        app.installTranslator(translator)
+        return translator
+    return None
+
+
 def main():
     # Windows Taskbar Icon Fix
     # MSIX 패키지 안에서는 OS 가 AUMID 를 부여한다. 직접 덮어쓰면 작업 표시줄 고정/그룹핑이 패키지와 어긋난다
@@ -3837,6 +3969,11 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Nebula Note")
     app.setOrganizationName("Nebula Note")
+
+    # 위젯 생성 전에 언어를 확정해야 모든 tr() 이 같은 언어로 그려진다
+    lang = resolve_language(load_saved_language(), QLocale.system().name())
+    set_language(lang)
+    install_qt_translator(app, lang)
     
     # Set Window Icon
     from PyQt6.QtGui import QIcon

@@ -1,6 +1,6 @@
 ﻿# Nebula Note — Microsoft Store 제출용 MSIX 빌드
 #
-# 흐름: build_exe.bat(PyInstaller + prune) → store_packaging.py stage → makeappx pack
+# 흐름: build_exe.bat(PyInstaller + prune) → store_packaging.py stage → makepri new → makeappx pack
 #
 # 사용:
 #   powershell -ExecutionPolicy Bypass -File build_msix.ps1              # 스토어 제출용 (서명 없음, 스토어가 서명)
@@ -35,6 +35,7 @@ function Find-SdkTool($name) {
 
 # SDK 확인을 맨 앞에서 — 수 분짜리 exe 빌드 후에 실패하지 않도록
 $makeappx = Find-SdkTool "makeappx.exe"
+$makepri = Find-SdkTool "makepri.exe"
 
 if (-not $SkipExe) {
     $env:SKIP_INSTALLER = "1"; $env:NO_PAUSE = "1"
@@ -46,6 +47,15 @@ $version = (& $python (Join-Path $PSScriptRoot "store_packaging.py") version).Tr
 $stage = Join-Path $PSScriptRoot "build\msix"
 & $python (Join-Path $PSScriptRoot "store_packaging.py") stage --out $stage
 if ($LASTEXITCODE -ne 0) { throw "MSIX 스테이징 실패 (msix\store_identity.json 확인)" }
+
+# 작업 표시줄 아이콘 판 문제(1.4.1 까지): 셸은 targetsize·altform-unplated 파일을 resources.pri 로만 찾는다.
+# PRI 가 없으면 기본 44px 아이콘을 BackgroundColor(transparent = 사용자 강조색) 판 위에 얹는다.
+$priSrc = (& $python (Join-Path $PSScriptRoot "store_packaging.py") pri-source --stage $stage --out (Join-Path $PSScriptRoot "build\msix-pri-src")).Trim()
+if ($LASTEXITCODE -ne 0) { throw "PRI 원본 준비 실패" }
+$pri = Join-Path $stage "resources.pri"
+$priLog = Join-Path $PSScriptRoot "build\makepri.log"
+& $makepri new /pr $priSrc /cf (Join-Path $PSScriptRoot "msix\priconfig.xml") /mn (Join-Path $stage "AppxManifest.xml") /of $pri /o *> $priLog
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $pri)) { throw "resources.pri 생성 실패 ($priLog)" }
 
 $output = Join-Path $PSScriptRoot "dist\NebulaNote-$version-x64.msix"
 if (Test-Path $output) { Remove-Item $output -Force }

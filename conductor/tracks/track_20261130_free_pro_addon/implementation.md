@@ -190,3 +190,24 @@ Codex 확인 사항: 앱 라이선스(`IsActive && !IsTrial`)로 Pro를 주는 �
 4. **앱 제출 3 제출(공개 전환)** — 앱 Overview → Product update (Submission 3) → **Submit for certification**. 내용: 1.4.1 패키지, 가격 Free, 무료 체험 없음, 4개 언어 "무료 + Pro" 목록.
    - 플라이트를 건너뛰려면 2번과 4번을 같은 날 제출한다.
 5. **Pro 가격 변경(선택)** — 기본은 $2.99(현재 앱 가격과 같음). 바꾸려면 애드온 Submission 1 → Pricing and availability → Pricing → Retail price에서 등급 선택 → **Save draft**. 이미 게시된 뒤라면 애드온의 새 제출로 변경.
+
+## 작업 표시줄 아이콘 강조색 판 수정 — 1.4.2 (2026-12-02, 브랜치 `fix/taskbar-icon`)
+
+### 원인
+매니페스트 `BackgroundColor="transparent"` 에서 셸은 plated 아이콘(`Square44x44Logo.png`)을 사용자 강조색 판 위에 얹는다. 1.4.1 패키지에는 `targetsize-N_altform-unplated` 아이콘도 `resources.pri` 도 없어 작업 표시줄에 빨간 사각 판이 보였다. 한정자 파일은 PRI 로만 찾으므로 둘 다 있어야 한다(WikiLoom 1.0.1 과 같은 처방).
+
+### 변경
+- `store_packaging.py`: `Square44x44Logo.targetsize-{16,24,32,48,256}` 마다 plated·`_altform-unplated`·`_altform-lightunplated` 생성. 펜촉 아이콘은 원래 바탕이 없어 세 변형이 같은 그림. `pri-source` 명령으로 Assets 만 담은 PRI 색인 루트를 만든다(`_internal` 의 Qt 번역 폴더가 언어 한정자로 잡히지 않게).
+- `msix/priconfig.xml` + `build_msix.ps1`: stage 뒤 `makepri new` 로 `resources.pri` 생성, 없으면 빌드 실패.
+- `app_version.py` 1.4.1 → **1.4.2** (패치).
+
+### 검증
+- 단위 테스트: 새 테스트 5개 포함 전체 통과.
+- `dist\NebulaNote-1.4.2-x64.msix` (매니페스트 1.4.2.0) — 루트에 `resources.pri`, `makepri dump` 결과 Square44x44Logo 아래 TargetSize 16/24/32/48/256 × (기본·UNPLATED·LIGHTUNPLATED) 15개 후보.
+- 개발자 모드에서 별도 Identity 두 개(`…MarkdownEditor.IconFix` = 1.4.2 레이아웃, `…MarkdownEditor.NoPri` = 같은 레이아웃에서 PRI 만 뺀 1.4.1 재현)를 나란히 등록해 어두운 작업 표시줄에서 비교 → NoPri 는 빨간 판, IconFix 는 판 없음. 확인 후 둘 다 제거.
+  - `screenshots\taskbar_icon_1.4.2\01_taskbar_nopri_vs_fixed142.png`, `02_taskbar_fixed142_only.png`
+
+### 남은 위험·할 일
+- 밝은 작업 표시줄(lightunplated), 시작 메뉴·Alt+Tab 표시는 미확인.
+- 스토어 서명된 실제 패키지로 설치해 본 것은 아니다(로컬 레이아웃 등록 기준).
+- 이 브랜치는 `feat/free-pro-addon` 위 1커밋이다. Partner Center 의 제출 3·플라이트에 올린 1.4.1 패키지를 1.4.2 로 바꿀지는 오너가 정한다(인증 중인 제출은 건드리지 않음).

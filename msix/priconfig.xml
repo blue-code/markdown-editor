@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  resources.pri 생성 설정(build_msix.ps1 이 makepri new 에 넘긴다).
+  셸은 Square44x44Logo.targetsize-N_altform-(light)unplated 같은 한정자 파일을 resources.pri로만 찾는다.
+  PRI 가 없던 1.4.1 까지는 한정자 파일을 무시하고 기본 44px 아이콘을 강조색 판 위에 얹었다.
+  Assets 만 담은 build/msix-pri-src 를 색인한다(store_packaging.py pri-source). 레이아웃 전체를 색인하면 _internal 의 Qt 번역 폴더까지 언어 한정자로 잡혀 PRI가 커질 뿐 쓸모가 없다.
+  번들을 만들지 않으므로 autoResourcePackage(언어·배율별 리소스 팩 분리)는 넣지 않는다.
+-->
+<resources targetOsVersion="10.0.0" majorVersion="1">
+	<index root="\" startIndexAt="\">
+		<default>
+			<qualifier name="Language" value="en-US"/>
+			<qualifier name="Contrast" value="standard"/>
+			<qualifier name="Scale" value="100"/>
+			<qualifier name="HomeRegion" value="001"/>
+			<qualifier name="TargetSize" value="256"/>
+			<qualifier name="LayoutDirection" value="LTR"/>
+			<qualifier name="Theme" value="dark"/>
+			<qualifier name="AlternateForm" value=""/>
+			<qualifier name="DXFeatureLevel" value="DX9"/>
+			<qualifier name="Configuration" value=""/>
+			<qualifier name="DeviceFamily" value="Universal"/>
+			<qualifier name="Custom" value=""/>
+		</default>
+		<indexer-config type="folder" foldernameAsQualifier="true" filenameAsQualifier="true" qualifierDelimiter="."/>
+	</index>
+</resources>

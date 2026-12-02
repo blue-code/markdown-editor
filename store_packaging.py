@@ -21,6 +21,8 @@ from app_version import APP_NAME, APP_VERSION
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(HERE, "msix", "AppxManifest.template.xml")
+# build_msix.ps1 이 makepri new 에 넘기는 설정
+PRI_CONFIG_PATH = os.path.join(HERE, "msix", "priconfig.xml")
 # 계정 식별값이라 git 에서 제외 — example 파일을 복사해 로컬에서만 채운다
 IDENTITY_PATH = os.path.join(HERE, "msix", "store_identity.json")
 EXE_NAME = f"{APP_NAME}.exe"
@@ -34,13 +36,21 @@ class LogoSpec:
     height: int
 
 
-# 매니페스트가 참조하는 로고만 생성한다. makepri 없이 패키징하므로 scale-/targetsize- 한정자는 쓰지 않는다.
+# 매니페스트가 참조하는 기본 로고
 LOGO_SPECS = (
     LogoSpec("StoreLogo.png", 50, 50),
     LogoSpec("Square44x44Logo.png", 44, 44),
     LogoSpec("Square150x150Logo.png", 150, 150),
     LogoSpec("Wide310x150Logo.png", 310, 150),
 )
+
+# 작업 표시줄·시작 메뉴·Alt+Tab 용 대상 크기 아이콘.
+# BackgroundColor=transparent 에서 셸은 plated 아이콘을 사용자 강조색 판 위에 얹는다(1.4.1 까지 빨간 사각 판이 보인 원인).
+# altform-unplated(어두운 작업 표시줄)·lightunplated(밝은 작업 표시줄)가 크기마다 있으면 판 없이 그린다.
+# 이 한정자 파일은 resources.pri 로만 찾으므로 build_msix.ps1 의 makepri 단계와 짝이다 — 한쪽만 있으면 효과 없음.
+# 펜촉 아이콘은 원래 바탕이 없는 그림이라 세 변형 모두 같은 이미지를 쓴다.
+UNPLATED_TARGET_SIZES = (16, 24, 32, 48, 256)
+UNPLATED_ALTFORMS = ("", "_altform-unplated", "_altform-lightunplated")
 
 
 @dataclass(frozen=True)
@@ -106,6 +116,23 @@ def generate_logos(source_png, out_dir):
             canvas = Image.new("RGBA", (spec.width, spec.height), (0, 0, 0, 0))
             canvas.paste(icon, ((spec.width - side) // 2, (spec.height - side) // 2), icon)
             canvas.save(os.path.join(out_dir, spec.filename))
+        for size in UNPLATED_TARGET_SIZES:
+            icon = src.resize((size, size), Image.LANCZOS)
+            for suffix in UNPLATED_ALTFORMS:
+                icon.save(os.path.join(out_dir, f"Square44x44Logo.targetsize-{size}{suffix}.png"))
+
+
+def pri_source_dir(stage_dir, pri_src_dir):
+    """makepri 가 색인할 Assets 만 담은 루트를 만든다.
+
+    레이아웃 전체를 색인하면 _internal 의 Qt 번역·로케일 폴더가 언어 한정자로 잡혀 PRI 만 커지고,
+    리소스 이름도 Files/Assets/... 로 매니페스트 경로와 맞아야 해서 Assets 를 루트 바로 아래에 둔다.
+    """
+    if os.path.exists(pri_src_dir):
+        shutil.rmtree(pri_src_dir)
+    os.makedirs(pri_src_dir)
+    shutil.copytree(os.path.join(stage_dir, "Assets"), os.path.join(pri_src_dir, "Assets"))
+    return pri_src_dir
 
 
 def stage_package(dist_dir, stage_dir, identity, version, icon_png):
@@ -128,11 +155,17 @@ def main(argv=None):
     stage.add_argument("--out", default=os.path.join(HERE, "build", "msix"))
     stage.add_argument("--identity", default=IDENTITY_PATH)
     stage.add_argument("--icon", default=os.path.join(HERE, "icon_source.png"))
+    pri_src = sub.add_parser("pri-source")
+    pri_src.add_argument("--stage", default=os.path.join(HERE, "build", "msix"))
+    pri_src.add_argument("--out", default=os.path.join(HERE, "build", "msix-pri-src"))
     sub.add_parser("version")
     args = parser.parse_args(argv)
 
     if args.command == "version":
         print(APP_VERSION)
+        return 0
+    if args.command == "pri-source":
+        print(pri_source_dir(args.stage, args.out))
         return 0
 
     if not os.path.isfile(args.identity):

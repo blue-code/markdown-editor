@@ -56,6 +56,26 @@ Partner Center → 제출 → **Store 목록** 화면에 그대로 붙여넣기 
 
 첫 장이 검색 결과 썸네일이 되므로, 다이어그램이 화면을 크게 차지하는 장면을 1번에 둔다.
 
+#### 영어 스크린샷 6장 (2026-12-02 촬영, `docs/store/screenshots/en-us/`)
+
+게시 중인 en 목록은 2장뿐이라(ASO 점검 2026-12) 영어 UI로 6장을 새로 찍었다. 아직 Partner Center에 올리지 않았다 — 1.4.x 제출이 인증 중이라 다음 제출에서 올린다.
+
+| 파일 | 캡션(en) |
+|---|---|
+| 01-live-preview.png | Write Markdown, see Mermaid diagrams instantly |
+| 02-diagram-viewer.png | Zoom, pan and export diagrams as SVG/PNG |
+| 03-math.png | LaTeX math and tables, fully offline |
+| 04-dark-outline.png | Dark mode with a live document outline |
+| 05-diagram-gallery.png | 19 diagram types: Gantt, pie, mind map and more |
+| 06-focus-mode.png | Distraction-free focus mode (Pro) |
+
+- PDF 내보내기 장면(원래 3번)은 PDF 뷰어 창이 필요해 자동 촬영에서 뺐고, 다이어그램 갤러리로 바꿨다.
+- 다시 찍기: `capture_en.py`. 사용자 설정(`~/.markdownpro_*`)을 건드리지 않게 `USERPROFILE`/`HOME`을 빈 폴더로 돌려 실행한다. 화면 캡처(grabWindow)는 위에 뜬 다른 창까지 찍혀서 쓰지 않고 위젯 `grab()`으로 찍는다(1600×900, 포커스 모드만 전체 화면 1920×1080).
+  ```
+  $env:USERPROFILE='<빈 폴더>'; $env:HOME=$env:USERPROFILE
+  venv\Scripts\python.exe docs\store\screenshots\capture_en.py . docs\store\screenshots\en-us
+  ```
+
 ## 4. 언어별 문안
 
 ### English (en-US) — 기본 언어

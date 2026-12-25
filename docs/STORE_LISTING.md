@@ -1,6 +1,7 @@
 # Microsoft Store 등록 정보 키트 (v1.3.0 → v1.4.0 무료 + Pro)
 
-> **v1.4.0 변경(2026-11-30)**: 앱은 **무료**, Pro 기능은 애드온 `nebulanote_pro`(Durable, 평생, Store ID `9P19TZGZQQ96`, 기본 $2.99)로 판다.
+> **v1.4.0 변경(2026-11-30)**: 앱은 **무료**, Pro 기능은 애드온 `nebulanote_pro`(Durable, 평생, Store ID `9P19TZGZQQ96`)로 판다.
+> **Pro 가격은 US$0.99** 다. 처음에는 $2.99 였고 2026-12-10에 내렸다. 앱 화면의 가격은 Store에서 읽어 오므로 코드는 바꾸지 않았다.
 > 7일 체험은 없앴다. 무료/Pro 경계·심사 순서·Partner Center 기록은
 > `conductor/tracks/track_20261130_free_pro_addon/` (plan.md, implementation.md) 가 기준이다.
 > 실제 Partner Center 목록 문안(4개 언어)은 이 문서 4절이 아니라

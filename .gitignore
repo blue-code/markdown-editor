@@ -8,3 +8,7 @@ build/
 
 # Partner Center 계정 식별값 — 로컬 전용 (템플릿: msix/store_identity.example.json)
 msix/store_identity.json
+
+
+# Partner Center 화면 캡처(조회·설치 수치, 프로필 사진) — 공개 저장소에 올리지 않는다
+conductor/tracks/*/screenshots/pc_*

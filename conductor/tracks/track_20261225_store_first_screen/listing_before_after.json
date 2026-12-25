@@ -1,0 +1,166 @@
+{
+ "before": {
+  "ko-kr": {
+   "title": "Nebula Note - Markdown Editor",
+   "short": "마크다운을 쓰면서 Mermaid 다이어그램과 LaTeX 수식을 실시간으로 확인하는 무료 데스크톱 에디터. 인터넷 없이도 동작하고, 광고와 데이터 수집이 없습니다. 한 번 구매하는 Pro 로 원클릭 PDF 내보내기를 더할 수 있습니다.",
+   "description": "Nebula Note는 마크다운 문서를 쓰면서 Mermaid 다이어그램과 수식을 바로 옆에서 실시간으로 확인할 수 있는 무료 데스크톱 마크다운 에디터입니다.\n\n개발 문서, 설계 노트, 회의록, 기술 블로그 초안처럼 글과 다이어그램이 함께 필요한 작업에 맞춰 만들었습니다. 편집기와 미리보기가 나란히 배치되어 있어 코드 블록 하나로 플로차트, 시퀀스 다이어그램, 간트 차트 등을 그리고 결과를 즉시 확인할 수 있습니다.\n\n■ 실시간 미리보기\n입력하는 즉시 표, 코드 하이라이트, 인용문, 이모지까지 렌더링됩니다.\n\n■ Mermaid 다이어그램 19종 지원\n플로차트, 시퀀스, 클래스, 상태, ER, 간트, 마인드맵, 타임라인 등을 예제와 함께 제공하고, 전체보기 창에서 벡터 확대로 선명하게 볼 수 있습니다. SVG/PNG 저장은 Pro 기능입니다.\n\n■ LaTeX 수식\nMathJax로 인라인 수식과 블록 수식을 깔끔하게 표시합니다.\n\n■ 완전한 오프라인 동작\nMermaid와 MathJax 라이브러리를 앱에 포함해 인터넷 연결 없이도 모든 기능이 동작합니다.\n\n■ 원클릭 PDF 내보내기 (Pro)\n다이어그램과 수식을 그대로 담아 PDF로 저장합니다(Ctrl+Shift+E). 다크 모드에서도 흰 바탕으로 출력되며, HTML 내보내기는 무료이고, 인쇄는 Pro 에 포함됩니다.\n\n■ 집중을 돕는 도구\n문서 개요(제목 구조), 단어·글자 수 통계, 다크 모드를 제공합니다. Pro 에서는 포커스 모드, 나만의 스니펫, 단어 목표, 커스텀 CSS 테마, 표 정렬을 더 쓸 수 있습니다.\n\n■ 작업을 지켜 주는 기능\n30초마다 자동 저장하고, 저장하지 않은 내용은 비정상 종료 후에도 복구합니다. 다음 실행 때 마지막으로 열었던 파일을 자동으로 엽니다.\n\n■ 다국어 지원\n한국어, 영어, 일본어, 중국어(간체) 화면을 지원합니다.\n\n■ 개인정보 보호\n계정, 광고, 사용 통계 수집이 없습니다. 모든 문서와 설정은 사용자 PC에만 저장됩니다.\n\n■ 무료 + Pro\n기간 제한 없이 무료로 받아 쓸 수 있습니다. 편집, 실시간 미리보기, Mermaid 다이어그램, 수식, HTML 내보내기, 자동 저장은 무료입니다. 구독 없이 한 번만 구매하는 Nebula Note Pro 로 PDF 내보내기, 인쇄, 다이어그램 이미지 저장과 생산성 도구를 쓸 수 있습니다.",
+   "captions": [
+    "LaTeX 수식과 시퀀스 다이어그램을 한 화면에서",
+    "표와 플로차트까지, 인터넷 없이 실시간 미리보기",
+    "마크다운을 쓰면 Mermaid 다이어그램이 바로 보입니다",
+    "문서 개요와 함께 쓰는 다크 모드"
+   ],
+   "keywords": [
+    "마크다운",
+    "마크다운 에디터",
+    "mermaid",
+    "다이어그램",
+    "플로우차트",
+    "markdown pdf",
+    "md 뷰어"
+   ]
+  },
+  "en-us": {
+   "title": "Nebula Note - Markdown Editor",
+   "short": "A free desktop Markdown editor with live Mermaid diagrams and LaTeX math. Works fully offline, with no ads and no data collection. A one-time Pro upgrade adds one-click PDF export.",
+   "description": "Nebula Note is a free desktop Markdown editor that renders Mermaid diagrams and math right next to your text, in real time.\n\nIt is built for writing that mixes prose and diagrams: developer docs, design notes, meeting minutes and technical blog drafts. The editor and preview sit side by side, so a single code block turns into a flowchart, sequence diagram or Gantt chart you can check instantly.\n\n■ Live preview\nTables, syntax-highlighted code, quotes and emoji render as you type.\n\n■ Full Mermaid support\n19 diagram types including flowcharts, sequence, class, state, ER, Gantt, mind maps and timelines, with built-in examples and a full-screen viewer with crisp vector zoom. SVG/PNG export is part of Pro.\n\n■ LaTeX math\nInline and block equations rendered cleanly with MathJax.\n\n■ Works fully offline\nMermaid and MathJax are bundled with the app, so every feature works without an internet connection.\n\n■ One-click PDF export (Pro)\nSave your document as a PDF with diagrams and math intact (Ctrl+Shift+E). Dark-mode documents print on a white page. HTML export is free; printing is included in Pro.\n\n■ Tools that keep you focused\nDocument outline, word and character statistics, and dark mode. Pro adds focus mode, your own snippets, a word goal, custom CSS themes and table formatting.\n\n■ Your work stays safe\nAuto-save every 30 seconds, recovery of unsaved text after an unexpected exit, and the last opened file reopens on launch.\n\n■ Your language\nThe interface is available in English, Korean, Japanese and Simplified Chinese.\n\n■ Private by design\nNo account, no ads, no usage tracking. Your documents and settings stay on your PC.\n\n■ Free + Pro\nNebula Note is free to download, with no time limit. Writing, live preview, Mermaid diagrams, math, HTML export and auto-save are free. A one-time Nebula Note Pro purchase — no subscription — unlocks PDF export, printing, diagram image export and the productivity tools.",
+   "captions": [
+    "Write Markdown, see Mermaid diagrams instantly",
+    "Zoom, pan and export diagrams as SVG/PNG",
+    "LaTeX math and tables, fully offline",
+    "Dark mode with a live document outline",
+    "19 diagram types: Gantt, pie, mind map and more",
+    "Distraction-free focus mode (Pro)"
+   ],
+   "keywords": [
+    "markdown editor",
+    "mermaid",
+    "markdown viewer",
+    "markdown pdf",
+    "flowchart",
+    "offline editor",
+    "md viewer"
+   ]
+  },
+  "ja-jp": {
+   "title": "Nebula Note - Markdown Editor",
+   "short": "Mermaid ダイアグラムと LaTeX 数式をリアルタイムで確認できる無料のデスクトップ Markdown エディター。完全オフライン動作、広告・データ収集なし。買い切りの Pro でワンクリック PDF 書き出しを追加できます。",
+   "description": "Nebula Note は、テキストのすぐ隣で Mermaid ダイアグラムと数式をリアルタイムに表示する無料のデスクトップ Markdown エディターです。\n\n開発ドキュメント、設計メモ、議事録、技術ブログの下書きなど、文章と図を組み合わせる作業のために作りました。エディターとプレビューが横に並んでいるので、コードブロックひとつでフローチャートやシーケンス図、ガントチャートを描き、その場で確認できます。\n\n■ リアルタイムプレビュー\n表、シンタックスハイライト付きのコード、引用、絵文字まで入力と同時に表示されます。\n\n■ Mermaid 19 種類に対応\nフローチャート、シーケンス図、クラス図、状態遷移図、ER 図、ガントチャート、マインドマップ、タイムラインなどをサンプル付きで用意。全画面ビューアーでベクター拡大できます。SVG/PNG 書き出しは Pro 機能です。\n\n■ LaTeX 数式\nMathJax でインライン数式とブロック数式をきれいに表示します。\n\n■ 完全オフライン動作\nMermaid と MathJax をアプリに同梱しているため、インターネット接続なしですべての機能が使えます。\n\n■ ワンクリック PDF エクスポート（Pro）\n図と数式をそのまま PDF に保存できます（Ctrl+Shift+E）。ダークモードでも白背景で出力されます。HTML エクスポートは無料、印刷は Pro に含まれます。\n\n■ 集中を助けるツール\nアウトライン、単語数・文字数の統計、ダークモードを備えています。Pro では集中モード、自分のスニペット、単語目標、カスタム CSS テーマ、表の整形も使えます。\n\n■ 作業を守る機能\n30 秒ごとに自動保存し、予期しない終了の後も未保存の内容を復元します。次回起動時には最後に開いていたファイルを自動で開きます。\n\n■ 多言語対応\n画面表示は日本語、英語、韓国語、中国語（簡体字）に対応しています。\n\n■ プライバシー重視\nアカウント不要、広告なし、利用状況の収集なし。ドキュメントと設定はすべて PC 内にのみ保存されます。\n\n■ 無料 + Pro\n期間の制限なく無料でお使いいただけます。編集、リアルタイムプレビュー、Mermaid ダイアグラム、数式、HTML エクスポート、自動保存は無料です。サブスクなしの買い切り Nebula Note Pro で、PDF エクスポート、印刷、図の画像保存、生産性ツールが使えるようになります。",
+   "captions": [
+    "Markdown を書くと Mermaid の図がすぐに表示",
+    "アウトライン付きのダークモード"
+   ],
+   "keywords": [
+    "markdown エディター",
+    "mermaid",
+    "ダイアグラム",
+    "フローチャート",
+    "markdown pdf",
+    "オフライン",
+    "md ビューアー"
+   ]
+  },
+  "zh-cn": {
+   "title": "Nebula Note - Markdown Editor",
+   "short": "实时预览 Mermaid 图表和 LaTeX 公式的免费桌面 Markdown 编辑器。完全离线可用，无广告，不收集数据。一次性购买 Pro 即可一键导出 PDF。",
+   "description": "Nebula Note 是一款免费的桌面 Markdown 编辑器，可以在文字旁边实时渲染 Mermaid 图表和数学公式。\n\n它专为图文结合的写作而设计：开发文档、设计笔记、会议记录、技术博客草稿。编辑器与预览并排显示，一个代码块就能变成流程图、时序图或甘特图，并立即看到效果。\n\n■ 实时预览\n表格、语法高亮代码、引用和表情符号随输入即时渲染。\n\n■ 支持 19 种 Mermaid 图表\n包括流程图、时序图、类图、状态图、ER 图、甘特图、思维导图、时间线等，附带内置示例；全屏查看器支持清晰的矢量缩放。导出 SVG/PNG 为 Pro 功能。\n\n■ LaTeX 数学公式\n使用 MathJax 清晰呈现行内公式和块级公式。\n\n■ 完全离线可用\nMermaid 和 MathJax 已内置于应用中，无需联网即可使用全部功能。\n\n■ 一键导出 PDF（Pro）\n完整保留图表和公式导出为 PDF（Ctrl+Shift+E）。深色模式下也以白色背景输出。导出 HTML 免费，打印包含在 Pro 中。\n\n■ 助你专注的工具\n文档大纲、字数与字符统计，以及深色模式。Pro 还提供专注模式、自定义代码片段、字数目标、自定义 CSS 主题和表格对齐。\n\n■ 保护你的工作\n每 30 秒自动保存，意外退出后可恢复未保存的内容，启动时自动打开上次的文件。\n\n■ 多语言界面\n界面支持简体中文、英语、日语和韩语。\n\n■ 注重隐私\n无需账号，无广告，不收集使用数据。所有文档和设置只保存在你的电脑上。\n\n■ 免费 + Pro\n免费下载，无时间限制。编辑、实时预览、Mermaid 图表、公式、HTML 导出和自动保存均免费。一次性购买 Nebula Note Pro（无需订阅），即可解锁 PDF 导出、打印、图表图片导出和效率工具。",
+   "captions": [
+    "编写 Markdown，即时查看 Mermaid 图表",
+    "带文档大纲的深色模式"
+   ],
+   "keywords": [
+    "markdown 编辑器",
+    "mermaid",
+    "流程图",
+    "图表",
+    "markdown pdf",
+    "离线编辑器",
+    "md 查看器"
+   ]
+  }
+ },
+ "after": {
+  "ko-kr": {
+   "title": "Nebula Note - 마크다운 에디터 & 뷰어",
+   "short": "Windows용 무료 마크다운 에디터 겸 뷰어. .md 파일을 열거나 쓰면 표, 코드, LaTeX 수식, Mermaid 다이어그램이 글 옆에 바로 보입니다. 계정과 광고가 없고 인터넷 없이도 동작합니다. PDF 내보내기는 한 번만 구매하는 Pro 에서 쓸 수 있습니다.",
+   "description": "Nebula Note는 개발자, 학생, .md 파일로 글을 정리하는 모든 분을 위한 무료 마크다운 에디터 겸 뷰어입니다. 왼쪽에 쓰면 오른쪽에 완성된 문서가 보입니다. 표, 코드, 수식, Mermaid 다이어그램이 입력하는 즉시 나타납니다. 계정도, 광고도, 기간 제한도 없습니다.\n\n개발 문서, 설계 노트, 회의록, 기술 블로그 초안처럼 글과 다이어그램이 함께 필요한 작업에 맞춰 만들었습니다. 편집기와 미리보기가 나란히 배치되어 있어 코드 블록 하나로 플로차트, 시퀀스 다이어그램, 간트 차트 등을 그리고 결과를 즉시 확인할 수 있습니다.\n\n■ 실시간 미리보기\n입력하는 즉시 표, 코드 하이라이트, 인용문, 이모지까지 렌더링됩니다.\n\n■ Mermaid 다이어그램 19종 지원\n플로차트, 시퀀스, 클래스, 상태, ER, 간트, 마인드맵, 타임라인 등을 예제와 함께 제공하고, 전체보기 창에서 벡터 확대로 선명하게 볼 수 있습니다. SVG/PNG 저장은 Pro 기능입니다.\n\n■ LaTeX 수식\nMathJax로 인라인 수식과 블록 수식을 깔끔하게 표시합니다.\n\n■ 완전한 오프라인 동작\nMermaid와 MathJax 라이브러리를 앱에 포함해 인터넷 연결 없이도 모든 기능이 동작합니다.\n\n■ 원클릭 PDF 내보내기 (Pro)\n다이어그램과 수식을 그대로 담아 PDF로 저장합니다(Ctrl+Shift+E). 다크 모드에서도 흰 바탕으로 출력되며, HTML 내보내기는 무료이고, 인쇄는 Pro 에 포함됩니다.\n\n■ 집중을 돕는 도구\n문서 개요(제목 구조), 단어·글자 수 통계, 다크 모드를 제공합니다. Pro 에서는 포커스 모드, 나만의 스니펫, 단어 목표, 커스텀 CSS 테마, 표 정렬을 더 쓸 수 있습니다.\n\n■ 작업을 지켜 주는 기능\n30초마다 자동 저장하고, 저장하지 않은 내용은 비정상 종료 후에도 복구합니다. 다음 실행 때 마지막으로 열었던 파일을 자동으로 엽니다.\n\n■ 다국어 지원\n한국어, 영어, 일본어, 중국어(간체) 화면을 지원합니다.\n\n■ 개인정보 보호\n계정, 광고, 사용 통계 수집이 없습니다. 모든 문서와 설정은 사용자 PC에만 저장됩니다.\n\n■ 무료 + Pro\n기간 제한 없이 무료로 받아 쓸 수 있습니다. 편집, 실시간 미리보기, Mermaid 다이어그램, 수식, HTML 내보내기, 자동 저장은 무료입니다. 구독 없이 한 번만 구매하는 Nebula Note Pro 로 PDF 내보내기, 인쇄, 다이어그램 이미지 저장과 생산성 도구를 쓸 수 있습니다.",
+   "captions": [
+    "마크다운을 쓰면 다이어그램이 바로 보입니다",
+    ".md 파일을 열어 보기 좋게 읽으세요",
+    "수식도 글 옆에서 바로 확인하세요",
+    "개요를 보며 쓰는 다크 모드"
+   ],
+   "keywords": [
+    "마크다운 에디터",
+    "마크다운 뷰어",
+    "마크다운 편집기",
+    "md 파일 열기",
+    "머메이드 다이어그램",
+    "순서도",
+    "markdown"
+   ]
+  },
+  "en-us": {
+   "title": "Nebula Note - Markdown Editor & Viewer",
+   "short": "Free Markdown editor and viewer for Windows. Open or write .md files and see tables, code, LaTeX math and Mermaid diagrams rendered beside your text. No account, no ads, works offline. An optional one-time Pro upgrade adds PDF export.",
+   "description": "Nebula Note is a free Markdown editor and viewer for developers, students and anyone who keeps notes in .md files. Write on the left and see the finished page on the right: tables, code, math and Mermaid diagrams appear as you type. There is no account, no ads and no time limit.\n\nIt is built for writing that mixes prose and diagrams: developer docs, design notes, meeting minutes and technical blog drafts. The editor and preview sit side by side, so a single code block turns into a flowchart, sequence diagram or Gantt chart you can check instantly.\n\n■ Live preview\nTables, syntax-highlighted code, quotes and emoji render as you type.\n\n■ Full Mermaid support\n19 diagram types including flowcharts, sequence, class, state, ER, Gantt, mind maps and timelines, with built-in examples and a full-screen viewer with crisp vector zoom. SVG/PNG export is part of Pro.\n\n■ LaTeX math\nInline and block equations rendered cleanly with MathJax.\n\n■ Works fully offline\nMermaid and MathJax are bundled with the app, so every feature works without an internet connection.\n\n■ One-click PDF export (Pro)\nSave your document as a PDF with diagrams and math intact (Ctrl+Shift+E). Dark-mode documents print on a white page. HTML export is free; printing is included in Pro.\n\n■ Tools that keep you focused\nDocument outline, word and character statistics, and dark mode. Pro adds focus mode, your own snippets, a word goal, custom CSS themes and table formatting.\n\n■ Your work stays safe\nAuto-save every 30 seconds, recovery of unsaved text after an unexpected exit, and the last opened file reopens on launch.\n\n■ Your language\nThe interface is available in English, Korean, Japanese and Simplified Chinese.\n\n■ Private by design\nNo account, no ads, no usage tracking. Your documents and settings stay on your PC.\n\n■ Free + Pro\nNebula Note is free to download, with no time limit. Writing, live preview, Mermaid diagrams, math, HTML export and auto-save are free. A one-time Nebula Note Pro purchase — no subscription — unlocks PDF export, printing, diagram image export and the productivity tools.",
+   "captions": [
+    "Write Markdown. See diagrams instantly.",
+    "Open any .md file and read it properly",
+    "LaTeX math, right next to your notes",
+    "Dark mode with a live outline",
+    "19 diagram types: Gantt, pie, mind map and more",
+    "Distraction-free focus mode (Pro)"
+   ],
+   "keywords": [
+    "markdown viewer",
+    "md file reader",
+    "mermaid diagram",
+    "readme editor",
+    "markdown to pdf",
+    "flowchart",
+    "latex math"
+   ]
+  },
+  "ja-jp": {
+   "title": "Nebula Note - Markdown エディタ & ビューア",
+   "short": "Windows 用の無料 Markdown エディタ兼ビューア。.md ファイルを開いたり書いたりすると、表、コード、LaTeX 数式、Mermaid の図が文章の隣に表示されます。アカウント不要、広告なし、オフライン対応。PDF 書き出しは買い切りの Pro で使えます。",
+   "description": "Nebula Note は、開発者や学生、.md ファイルでメモを残すすべての方のための、無料の Markdown エディタ兼ビューアです。左に書くと、右に仕上がりが表示されます。表、コード、数式、Mermaid の図が入力と同時に現れます。アカウントも広告も期間の制限もありません。\n\n開発ドキュメント、設計メモ、議事録、技術ブログの下書きなど、文章と図を組み合わせる作業のために作りました。エディターとプレビューが横に並んでいるので、コードブロックひとつでフローチャートやシーケンス図、ガントチャートを描き、その場で確認できます。\n\n■ リアルタイムプレビュー\n表、シンタックスハイライト付きのコード、引用、絵文字まで入力と同時に表示されます。\n\n■ Mermaid 19 種類に対応\nフローチャート、シーケンス図、クラス図、状態遷移図、ER 図、ガントチャート、マインドマップ、タイムラインなどをサンプル付きで用意。全画面ビューアーでベクター拡大できます。SVG/PNG 書き出しは Pro 機能です。\n\n■ LaTeX 数式\nMathJax でインライン数式とブロック数式をきれいに表示します。\n\n■ 完全オフライン動作\nMermaid と MathJax をアプリに同梱しているため、インターネット接続なしですべての機能が使えます。\n\n■ ワンクリック PDF エクスポート（Pro）\n図と数式をそのまま PDF に保存できます（Ctrl+Shift+E）。ダークモードでも白背景で出力されます。HTML エクスポートは無料、印刷は Pro に含まれます。\n\n■ 集中を助けるツール\nアウトライン、単語数・文字数の統計、ダークモードを備えています。Pro では集中モード、自分のスニペット、単語目標、カスタム CSS テーマ、表の整形も使えます。\n\n■ 作業を守る機能\n30 秒ごとに自動保存し、予期しない終了の後も未保存の内容を復元します。次回起動時には最後に開いていたファイルを自動で開きます。\n\n■ 多言語対応\n画面表示は日本語、英語、韓国語、中国語（簡体字）に対応しています。\n\n■ プライバシー重視\nアカウント不要、広告なし、利用状況の収集なし。ドキュメントと設定はすべて PC 内にのみ保存されます。\n\n■ 無料 + Pro\n期間の制限なく無料でお使いいただけます。編集、リアルタイムプレビュー、Mermaid ダイアグラム、数式、HTML エクスポート、自動保存は無料です。サブスクなしの買い切り Nebula Note Pro で、PDF エクスポート、印刷、図の画像保存、生産性ツールが使えるようになります。",
+   "captions": [
+    "Markdown を書くと、図がすぐ見える",
+    ".md ファイルを開いて、きれいに読む",
+    "数式も文章のすぐ隣で確認",
+    "アウトラインを見ながら書くダークモード"
+   ],
+   "keywords": [
+    "マークダウン エディタ",
+    "markdown エディター",
+    "markdown ビューア",
+    "md ファイル 開く",
+    "mermaid 図",
+    "フローチャート",
+    "シーケンス図"
+   ]
+  },
+  "zh-cn": {
+   "title": "Nebula Note - Markdown 编辑器 & 阅读器",
+   "short": "适用于 Windows 的免费 Markdown 编辑器和阅读器。打开或编写 .md 文件，表格、代码、LaTeX 公式和 Mermaid 图表即时显示在文字旁边。无需账号，无广告，离线可用。一次性购买 Pro 即可导出 PDF。",
+   "description": "Nebula Note 是一款免费的 Markdown 编辑器和阅读器，适合开发者、学生，以及所有用 .md 文件记笔记的人。左侧书写，右侧即时呈现成品：表格、代码、公式和 Mermaid 图表随输入显示。无需账号，没有广告，也没有时间限制。\n\n它专为图文结合的写作而设计：开发文档、设计笔记、会议记录、技术博客草稿。编辑器与预览并排显示，一个代码块就能变成流程图、时序图或甘特图，并立即看到效果。\n\n■ 实时预览\n表格、语法高亮代码、引用和表情符号随输入即时渲染。\n\n■ 支持 19 种 Mermaid 图表\n包括流程图、时序图、类图、状态图、ER 图、甘特图、思维导图、时间线等，附带内置示例；全屏查看器支持清晰的矢量缩放。导出 SVG/PNG 为 Pro 功能。\n\n■ LaTeX 数学公式\n使用 MathJax 清晰呈现行内公式和块级公式。\n\n■ 完全离线可用\nMermaid 和 MathJax 已内置于应用中，无需联网即可使用全部功能。\n\n■ 一键导出 PDF（Pro）\n完整保留图表和公式导出为 PDF（Ctrl+Shift+E）。深色模式下也以白色背景输出。导出 HTML 免费，打印包含在 Pro 中。\n\n■ 助你专注的工具\n文档大纲、字数与字符统计，以及深色模式。Pro 还提供专注模式、自定义代码片段、字数目标、自定义 CSS 主题和表格对齐。\n\n■ 保护你的工作\n每 30 秒自动保存，意外退出后可恢复未保存的内容，启动时自动打开上次的文件。\n\n■ 多语言界面\n界面支持简体中文、英语、日语和韩语。\n\n■ 注重隐私\n无需账号，无广告，不收集使用数据。所有文档和设置只保存在你的电脑上。\n\n■ 免费 + Pro\n免费下载，无时间限制。编辑、实时预览、Mermaid 图表、公式、HTML 导出和自动保存均免费。一次性购买 Nebula Note Pro（无需订阅），即可解锁 PDF 导出、打印、图表图片导出和效率工具。",
+   "captions": [
+    "编写 Markdown，图表即时呈现",
+    "打开 .md 文件，清晰阅读",
+    "数学公式，就在文字旁边",
+    "带实时大纲的深色模式"
+   ],
+   "keywords": [
+    "markdown 编辑器",
+    "markdown 阅读器",
+    "md 文件阅读器",
+    "md 编辑器",
+    "mermaid 图表",
+    "流程图",
+    "时序图"
+   ]
+  }
+ }
+}
